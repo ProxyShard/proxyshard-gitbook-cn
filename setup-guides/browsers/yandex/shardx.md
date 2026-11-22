@@ -1,11 +1,11 @@
 ---
-description: "在 Yandex Browser 中安装 ShardExtension、添加 ShardX 代理、切换配置文件并检查 IP。"
+description: "在 Yandex Browser 中安装 ShardExtension: Proxy Manager、添加 ShardX 代理、切换配置文件并检查 IP。"
 icon: puzzle-piece
 ---
 
-# 适用于 Yandex Browser 的 ShardExtension
+# 适用于 Yandex Browser 的 ShardExtension: Proxy Manager
 
-我们的官方浏览器扩展 <mark style="color:purple;">**ShardExtension**</mark> 可在 Yandex Browser 中直接从 **Chrome Web Store** 安装，无需额外步骤。
+我们的官方浏览器扩展 <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark> 可在 Yandex Browser 中直接从 **Chrome Web Store** 安装，无需额外步骤。
 
 {% embed url="https://chromewebstore.google.com/detail/ohlcikccaeapbfpmejhckfjjddkcflbe" %}
 

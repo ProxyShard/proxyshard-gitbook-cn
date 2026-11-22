@@ -1,11 +1,11 @@
 ---
-description: "在 Opera 中安装 ShardExtension、添加 ShardX 代理、切换配置文件并检查出口 IP。"
+description: "在 Opera 中安装 ShardExtension: Proxy Manager、添加 ShardX 代理、切换配置文件并检查出口 IP。"
 icon: puzzle-piece
 ---
 
-# 适用于 Opera 的 ShardExtension
+# 适用于 Opera 的 ShardExtension: Proxy Manager
 
-我们的官方浏览器扩展 <mark style="color:purple;">**ShardExtension**</mark> 可直接从 **Chrome Web Store** 安装到 Opera。
+我们的官方浏览器扩展 <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark> 可直接从 **Chrome Web Store** 安装到 Opera。
 
 ## 安装
 

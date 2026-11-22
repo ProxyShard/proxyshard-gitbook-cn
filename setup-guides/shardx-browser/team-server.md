@@ -187,7 +187,7 @@ docker logs shardbrowser-team
 
 随后会显示该成员的邀请链接。复制并发送给成员：成员需要在 <mark style="color:purple;">**Join a team**</mark> 窗口中粘贴它。邀请链接仅显示一次，可以通过成员菜单中的 <mark style="color:purple;">**New invite...**</mark> 生成新的邀请。
 
-在成员获得权限之前，团队对其显示为空。点击 <mark style="color:purple;">**Set rights...**</mark> 立即分配访问权限。
+在授予权限之前，该成员看不到团队中的任何内容。点击 <mark style="color:purple;">**Set rights...**</mark> 立即分配访问权限。
 
 <figure>
   <picture>
@@ -201,7 +201,7 @@ docker logs shardbrowser-team
 
 ## 成员权限
 
-在 <mark style="color:purple;">**Rights**</mark> 窗口中通过表格设置权限。点击单元格（或按 `Space` 键）可在未设置、允许（对勾）和拒绝（叉号）之间切换。规则重叠时，以范围最小的规则为准。
+在 <mark style="color:purple;">**Rights**</mark> 窗口中通过表格设置权限。点击单元格（或按 `Space` 键）可在未设置、允许（对勾）和拒绝（叉号）之间切换。规则重叠时，以最具体的规则为准。
 
 | 权限          | 允许的操作              |
 | ------------ | ---------------------- |

@@ -1,11 +1,11 @@
 ---
-description: "在 Brave 中安装 ShardExtension、添加 ShardX 代理、切换配置文件并检查出口 IP。"
+description: "在 Brave 中安装 ShardExtension: Proxy Manager、添加 ShardX 代理、切换配置文件并检查出口 IP。"
 icon: puzzle-piece
 ---
 
-# 适用于 Brave 的 ShardExtension
+# 适用于 Brave 的 ShardExtension: Proxy Manager
 
-我们的官方浏览器扩展 <mark style="color:purple;">**ShardExtension**</mark> 可在 Brave 中直接从 **Chrome Web Store** 安装，因为该浏览器使用 Chromium 内核，兼容所有 Chrome 扩展程序。
+我们的官方浏览器扩展 <mark style="color:purple;">**ShardExtension: Proxy Manager**</mark> 可在 Brave 中直接从 **Chrome Web Store** 安装，因为该浏览器使用 Chromium 内核，兼容所有 Chrome 扩展程序。
 
 {% embed url="https://chromewebstore.google.com/detail/ohlcikccaeapbfpmejhckfjjddkcflbe" %}
 
