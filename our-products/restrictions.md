@@ -69,7 +69,6 @@ Premium Residential 不受此端口限制影响，仅保留部分城市及 macOS
 | 英国 :flag\_gb:            | 所有运营商       |
 | 爱尔兰 :flag\_ie:          | Vodafone         |
 | 德国 :flag\_de:            | 所有运营商       |
-| 荷兰 :flag\_nl:            | Vodafone         |
 | 法国 :flag\_fr:            | 所有运营商       |
 | 意大利 :flag\_it:          | Vodafone、WIND   |
 | 波兰 :flag\_pl:            | Orange           |
