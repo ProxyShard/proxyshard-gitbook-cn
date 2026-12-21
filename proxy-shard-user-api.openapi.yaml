@@ -19,7 +19,7 @@
 openapi: 3.0.3
 info:
   title: ShardX 用户 API 计费
-  version: 1.3.1
+  version: 1.4.3
 servers:
   - url: https://user-api.shardx.com
 security:
@@ -30,7 +30,48 @@ tags:
   - name: Datacenter & ISP Proxies
     description: 数据中心和 ISP 代理的操作
   - name: Residential Proxies
-    description: 住宅代理的操作
+    description: |
+      住宅代理相关操作。每个住宅代理端点都按 `proxy_type` 选择您的订单：`standart`、`premium` 或 `unlimited`；如果没有该套餐的有效订单，则返回纯文本 400。
+
+      **订单更新。** 新功能（配置文件、IP 轮换链接、经销商字符串格式、下文所述的代理字符串附加参数，以及本参考中标注的附加字段）在您订单的套餐更新后可用。更新不会破坏现有集成：路径、参数和字段保持不变且含义不变；只会新增字段。订单信息（`GET /user/api/proxies/profile`）显示订单是否已具备新功能：订单更新后会出现 `plan`，`features_new` 表示该订单是否已启用配置文件和经销商字符串格式。
+
+      **订单信息与配置文件。** `GET /user/api/proxies/profile` 返回该套餐的订单信息：流量、代理密码和登录名，以及套餐参数（`features`）。配置文件（`/user/api/proxies/profiles`）是订单中保存的代理字符串设置，每个配置文件都有自己的登录名或 IP 端口。
+
+      **代理字符串（更新后）。** 主机和端口与您的订单相同（HTTP `8080`，SOCKS5 `1080`）。密码为订单信息（`GET /user/api/proxies/profile`）中的 `proxy_password`，或子用户的密码。用户名为您的登录名（`proxy_username`，或子用户的 `username`），后面可选地附加 `-key-value` 对，例如 `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`：
+      * `country`（ISO 代码或 `any`）、`region`、`city`、`isp`、`asn`：来自位置端点（`/user/api/proxies/countries`、`regions`、`cities`、`isps`）的代码；值内部不能包含连字符；
+      * `sid`：Sticky 会话 ID `[A-Za-z0-9_]{1,64}`（区分大小写）；不带它时，每个连接都可能获得新的 IP；`ttl`：Sticky IP 的保持时长，以秒为单位（`ttl-1800`）或使用 `XhYmZs` 格式（`ttl-30m`）；
+      * 仅限 `premium`：`session_mode-1`（设备离线时切换到其他 IP，默认）或 `session_mode-2`（严格模式：保持该 IP），以及 `os`（`windows`、`macos`、`linux`、`android`、`ios`）；
+      * `speed`（`medium`、`high`；仅限 Sticky）、`speedmode`（`first`、`window`、`all`）、`fallback`（`best`）；
+      * `type-mobile`：指定位置的移动 ISP（`premium`，必须指定国家）；
+      * `udp`：不带值的标志；Sticky 会话会获得支持 UDP 的 IP，因此该会话的 TCP 和 UDP 都从同一个 IP 出口；没有这样的 IP 时，请求会以 `4004` 被拒绝。
+
+      套餐支持 `speed`/`type`/`os`/`isp` 中的哪些参数，见订单信息（`GET /user/api/proxies/profile`）中的 `features`；已关闭的参数会被忽略。带值的未知键会被忽略。配置文件的登录名（`rp_…`）或其 IP 端口会取代这些参数（见配置文件端点）。经销商可以重命名键和分隔符（`/user/api/proxies/login-format`）。
+
+      **代理错误代码。** 代理拒绝连接时，HTTP 客户端会收到下表中的状态码，响应体为空，并带有两个标头：`X-Error-Code`（代码）和 `X-Error-Message`（其文本）；`407` 还带有 `Proxy-Authenticate: Basic realm="proxy"`。SOCKS5 客户端会收到下表中的应答（SOCKS5 没有文本：请根据应答判断，必要时通过 HTTP 重复请求以读取代码）。目标网站本身的响应（在 `200 Connection Established` 或 SOCKS5 应答 `00` 之后）原样传递。
+
+      | 代码 | HTTP | SOCKS5 | 含义 | 处理方法 |
+      |---|---|---|---|---|
+      | 1001 | 407 | 认证状态 1 | 用户名或密码无效 | 检查登录名、密码和允许的 IP |
+      | 1002 | 407 | 无可接受的方法（`FF`） | 需要代理授权 | 发送登录名和密码（HTTP Basic / SOCKS5 用户名-密码认证） |
+      | 1003 | 407 | 认证状态 1 | 登录参数无效 | 检查用户名中的参数：代码、`sid`、`ttl`，以及它们的顺序和分隔符 |
+      | 1004 | 407 | 认证状态 1 | 流量已用完 | 为订单（或子用户 / 配置文件的限额）添加流量 |
+      | 1005 | 403 | `02` | 套餐不可用 | 检查订单是否有效，以及用户名中的套餐是否属于您 |
+      | 1006 | 403 | `02` | 请求的池不可用 | 从用户名中删除池参数 |
+      | 1007 | 403 | `07` | 此套餐不允许 UDP | 使用 TCP，或支持 UDP 的套餐 |
+      | 2001 | 429 | `02` | 超出连接数限制 | 关闭未使用的连接；账户或子用户的限额见个人中心 |
+      | 3001 | 403 | `02` | 目标域名已被封禁 | 不要重试：该域名不被允许 |
+      | 3002 | 403 | `02` | 目标 IP 地址已被封禁 | 不要重试：私有地址或被封禁的地址 |
+      | 3003 | 403 | `02` | 目标端口已被封禁 | 使用其他端口 |
+      | 3004 | 400 | `07` / `08` | 请求错误 | 修正请求：目标地址、方法、标头、SOCKS5 命令或地址类型 |
+      | 4001 | 503 | `01` | 请求的位置没有出口节点 | 放宽定位：用国家代替城市，去掉 ISP/ASN/`type-mobile` |
+      | 4002 | 503 | `01` | 出口节点不可用 | 重试；Sticky 会话请使用新的 `sid` |
+      | 4003 | 504 | `04` | 出口节点超时 | 重试；增大客户端超时时间 |
+      | 4004 | 503 | `01` | 会话的出口节点不支持 UDP | 为 UDP 使用新的 `sid` |
+      | 5001 | 502 | `05` | 目标网站拒绝连接或无法访问 | 检查网站的地址和端口；稍后重试 |
+      | 9001 | 503（`Retry-After: 2`） | `01` | 服务繁忙 | 2 秒后重试 |
+      | 9002 | 503 | `01` | 代理内部错误 | 我方临时错误：请重试；如果反复出现，请联系支持并提供请求时间 |
+
+      SOCKS5 的认证状态 1 同时对应 1001、1003 和 1004：可通过 HTTP 端口区分它们。UDP ASSOCIATE 成功之后，发往被拒绝目标的 UDP 数据报会被直接丢弃，不作应答。
   - name: Service
     description: "健康探测（无身份验证）"
 components:
@@ -39,6 +80,17 @@ components:
       type: http
       scheme: bearer
   parameters:
+    ProxyType:
+      in: query
+      name: proxy_type
+      required: true
+      description: 您有效订单的住宅套餐：`standart`、`premium` 或 `unlimited`
+      schema:
+        type: string
+        enum:
+          - standart
+          - premium
+          - unlimited
     IdempotencyKey:
       in: header
       name: Idempotency-Key
@@ -50,7 +102,7 @@ components:
         本 API 的所有修改类端点（`POST`/`PUT`/`PATCH`/`DELETE`）都接受此标头：购买、续订、追加流量、组件以及今后新增的端点；涉及扣款的端点会明确列出。
 
         * 除子用户操作外的所有端点：保存的响应会在 7 天内带 `Idempotency-Replayed: true` 标头重放。`409`：使用此键的请求仍在执行（`idempotency_state: in_progress`），或未完成且需要人工核实结果（`idempotency_state: unknown`；不会再次执行）。`422`：该键已用于另一个请求。限流返回的 `429` 不会消耗该键，请使用同一个键重试。
-        * 子用户端点（创建、`data/add`、`data/subtract`）：该键会转发给代理提供商，24 小时内重试不会两次修改配额。`409`：操作仍在进行，或该键已用于不同的数据。
+        * 子用户端点（创建、`data/add`、`data/subtract`）：该键会随操作保存 24 小时，在此期间重试不会两次修改配额。`409`：操作仍在进行，或该键已用于不同的数据。
 
         不带此标头时，请求照常执行，但没有上述保障。
       schema:
@@ -60,7 +112,7 @@ components:
   responses:
     BadRequest:
       description: |
-        请求无效；原因见 `message`。大多数校验返回 JSON（`ApiError`），少数返回纯文本（`Content-Type: text/plain`）：`Invalid proxy type`、`User don't have active order with this proxy type`、`User resident not set for user`（住宅代理端点），`Addon not available for this product`、`Invalid addons_json` 以及组件数量校验（组件端点、带组件的购买和计算），还有代理服务器在 `signature/set` 和 `del-np/set` 中返回的错误。
+        请求无效；原因见 `message`。大多数校验返回 JSON（`ApiError`），少数返回纯文本（`Content-Type: text/plain`）：`Invalid proxy type`、`User don't have active order with this proxy type`、`Residential access is not set up for this account`（住宅代理端点），`Addon not available for this product`、`Invalid addons_json` 以及组件数量校验（组件端点、带组件的购买和计算），还有代理服务器在 `signature/set` 和 `del-np/set` 中返回的错误。
       content:
         application/json:
           schema:
@@ -82,8 +134,8 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
-    UpstreamError:
-      description: '代理提供商不可用或返回错误（`Upstream error: <status>`）'
+    TemporaryError:
+      description: 我方临时错误；请稍后重试（`Temporarily unavailable, retry later`）
       content:
         application/json:
           schema:
@@ -103,6 +155,30 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    Unavailable:
+      description: 暂时不可用，请稍后重试
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotUpdated:
+      description: |
+        订单更新后可用：该订单尚未具备配置文件和经销商字符串格式（订单信息 `GET /user/api/proxies/profile` 中的 `features_new` 为 false）。消息：`Profiles are available after the order update` / `Available after the order update`
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Refused:
+      description: |
+        校验错误或请求被拒绝；未做任何更改。`code` 给出原因，`message` 加以说明。代码：`validation`、`not_found`、`profiles_not_for_plan`、`profiles_off`、`profiles_full`、`profile_deleted`、`profile_other_order`、`profile_no_own_limit`、`os_off`、`isp_off`、`speed_off`、`type_off`（`<name>_off`：该参数在 `features` 中已关闭）、`speed_not_in_plan`、`type_premium_only`、`type_needs_country`、`isp_not_mobile`、`order_off`、`traffic_short`、`traffic_conflict`、`rotation_too_often`、`revision_conflict`、`login_taken`、`login_format_not_allowed`；其他任何拒绝均为 `rejected`。纯文本 400：没有 `proxy_type` 的有效订单。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+        text/plain:
+          schema:
+            type: string
+            example: User don't have active order with this proxy type
     IdempotencyMismatch:
       description: 该 Idempotency-Key 已用于另一个请求
       content:
@@ -147,9 +223,12 @@ components:
           type: boolean
         message:
           type: string
+        code:
+          type: string
+          description: 住宅代理操作被拒绝的原因（见配置文件端点的 `400`）；其他错误中不包含此字段
         rejected:
           type: boolean
-          description: 子用户操作：提供商拒绝了该操作且未发生任何更改时为 `true`
+          description: 子用户操作：操作被拒绝且未发生任何更改时为 `true`
         idempotency_state:
           type: string
           enum:
@@ -440,8 +519,11 @@ components:
         name:
           type: string
         data:
-          type: integer
-          description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 100000
+          description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000。可使用最多 2 位小数，例如 `1.5` 或 `0.25`；小数位更多时返回 400。数值会换算为字节并取整为整字节。
         data_bytes:
           type: integer
           format: int64
@@ -463,8 +545,11 @@ components:
         proxy_type:
           type: string
         data:
-          type: integer
-          description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000
+          type: number
+          format: double
+          minimum: 0.01
+          maximum: 100000
+          description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000。可使用最多 2 位小数，例如 `1.5` 或 `0.25`；小数位更多时返回 400。数值会换算为字节并取整为整字节。
         data_bytes:
           type: integer
           format: int64
@@ -474,22 +559,24 @@ components:
     AnalyticsSeries:
       type: object
       description: |
-        提供商的原始响应，不做修改。其结构取决于 `kind`：
+        其结构取决于 `kind`：
         * `overall`：`results` 为时间区间 `{timestamp, data, requests}`，空区间以 0 返回；短时间窗按小时，长时间窗按天；
         * `domains`：`results` 为主机 `{hostname, data, requests}`，按 `data` 降序排列；没有 `count`；
         * `connections`：`results` 为当前打开的连接 `{user_id, package_id, server_ip, connections}`；没有时间段（`timezone`、`start`、`end`）。
+
+        订单更新后，时间区间和主机可能包含更多数值（例如 `completed`、`errors`），`connections` 的响应还会增加连接总数 `connections`。
       properties:
         count:
           type: integer
-          description: 结果总数（`overall`）
+          description: 所有页面的结果总数（`overall`）
         next:
           type: string
           nullable: true
-          description: 下一页链接
+          description: 下一页的 URL：同一端点、相同的查询参数和下一个 `offset`；最后一页为 `null`
         previous:
           type: string
           nullable: true
-          description: 上一页链接
+          description: 上一页的 URL：同一端点、相同的查询参数和上一个 `offset`；第一页为 `null`
         timezone:
           type: string
         start:
@@ -506,7 +593,7 @@ components:
               timestamp:
                 type: string
                 format: date-time
-                description: 区间开始时间（`overall`）
+                description: 区间开始时间（`overall`），例如 `2026-12-01T13:00:00Z`
               hostname:
                 type: string
                 description: 目标主机（`domains`）
@@ -525,14 +612,14 @@ components:
                 description: 套餐 ID（`connections`）
               server_ip:
                 type: string
-                description: 持有这些连接的网关 IP（`connections`）
+                description: 连接组的不透明标签（`connections`），在多次调用之间保持不变，例如 `3f2a9c1b7d4e`；不是地址
               connections:
                 type: integer
                 description: 打开的连接数（`connections`）
     SubUserOrderState:
       type: object
       nullable: true
-      description: 操作之后的子用户配额状态（提供商未返回订单对象时为 null）
+      description: 操作之后的子用户配额状态（未知时为 `null`）
       properties:
         proxy_password:
           type: string
@@ -548,74 +635,92 @@ components:
           type: integer
           format: int64
           description: 剩余字节数（超额使用时可能为负）
-    Country:
+    PlaceRef:
       type: object
+      description: 条目的上级位置
       properties:
         code:
           type: string
-          maxLength: 10
-          description: ISO国家代码
         name:
           type: string
-          maxLength: 255
-          description: 国家名称
+          description: 名称；未知时为空
       required:
         - code
         - name
-    Region:
+    PlaceDevices:
       type: object
+      description: |
+        位置的设备数量。向经销商账户显示（订单更新后适用于任何套餐；向所有人开放后将向所有账户显示）；其他情况下以及上级位置中不包含此字段。
       properties:
-        code:
-          type: string
-          maxLength: 10
-          description: 地区代码（州/省代码）
-        name:
-          type: string
-          maxLength: 255
-          description: 地区名称（州/省名称）
-        country:
-          $ref: '#/components/schemas/Country'
-      required:
-        - code
-        - name
-        - country
-    City:
-      type: object
-      properties:
-        code:
-          type: string
-          maxLength: 50
-          description: 城市代码（通常为 slug 格式）
-        name:
-          type: string
-          maxLength: 255
-          description: 城市名称
-        country:
-          $ref: '#/components/schemas/Country'
-        region:
-          type: object
+        devices:
+          type: integer
           nullable: true
+          description: 当前可用的设备数；`null`：未知
+    Country:
+      allOf:
+        - type: object
           properties:
             code:
               type: string
               maxLength: 10
-              description: 地区代码
+              description: ISO 国家代码，用于代理字符串和下一级查询
             name:
               type: string
               maxLength: 255
-              description: 地区名称
+              description: 国家名称
           required:
             - code
             - name
-      required:
-        - code
-        - name
-        - country
+        - $ref: '#/components/schemas/PlaceDevices'
+    Region:
+      allOf:
+        - type: object
+          properties:
+            code:
+              type: string
+              maxLength: 10
+              description: 地区代码（州/省代码）
+            name:
+              type: string
+              maxLength: 255
+              description: 地区名称（州/省名称）
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+          required:
+            - code
+            - name
+            - country
+        - $ref: '#/components/schemas/PlaceDevices'
+    City:
+      allOf:
+        - type: object
+          properties:
+            code:
+              type: string
+              maxLength: 50
+              description: 城市代码（通常为 slug 格式）；仅在所属地区内唯一
+            name:
+              type: string
+              maxLength: 255
+              description: 城市名称
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+            region:
+              allOf:
+                - $ref: '#/components/schemas/PlaceRef'
+              nullable: true
+          required:
+            - code
+            - name
+            - country
+            - region
+        - $ref: '#/components/schemas/PlaceDevices'
     PagedCountriesResponse:
       type: object
       properties:
         count:
           type: integer
+          description: '`results` 中的条目数：完整列表，无分页'
         results:
           type: array
           items:
@@ -628,6 +733,7 @@ components:
       properties:
         count:
           type: integer
+          description: '`results` 中的条目数：完整列表，无分页'
         results:
           type: array
           items:
@@ -640,6 +746,7 @@ components:
       properties:
         count:
           type: integer
+          description: '`results` 中的条目数：完整列表，无分页'
         results:
           type: array
           items:
@@ -648,38 +755,43 @@ components:
         - count
         - results
     Isp:
-      type: object
-      properties:
-        code:
-          type: string
-          description: "ISP 代码，通常是一个 slug"
-        name:
-          type: string
-          description: "互联网服务提供商名称"
-        country:
-          $ref: '#/components/schemas/Country'
-        region:
-          type: object
-          nullable: true
+      allOf:
+        - type: object
           properties:
             code:
               type: string
-              description: "地区代码"
+              description: 用于代理字符串的 ISP 代码（slug）
             name:
               type: string
-              description: "地区名称"
+              description: 互联网服务提供商名称
+            type:
+              type: string
+              enum:
+                - resi
+                - mobile
+                - both
+              description: ISP 类型，订单更新后提供（`mobile` 和 `both` 会被 `-type-mobile` 选中）
+            country:
+              $ref: '#/components/schemas/PlaceRef'
+            region:
+              allOf:
+                - $ref: '#/components/schemas/PlaceRef'
+              nullable: true
+              description: 列出这些 ISP 时所依据的地区，或 `null`
+            city:
+              $ref: '#/components/schemas/PlaceRef'
           required:
             - code
             - name
-      required:
-        - code
-        - name
-        - country
+            - country
+            - region
+        - $ref: '#/components/schemas/PlaceDevices'
     PagedIspsResponse:
       type: object
       properties:
         count:
           type: integer
+          description: '`results` 中的条目数：完整列表，无分页'
         results:
           type: array
           items:
@@ -687,6 +799,269 @@ components:
       required:
         - count
         - results
+    PackageFeatures:
+      type: object
+      nullable: true
+      description: |
+        订单信息（`GET /user/api/proxies/profile`）中的 `features` 字段：订单套餐支持哪些代理字符串附加参数。订单更新后才有此字段。已关闭的参数在代理字符串中会被忽略（连接照常处理，只是不使用该参数），在配置文件中会被拒绝（`<name>_off`）。Sticky/轮换、国家、地区、城市和 `-udp` 标志始终可用。`null`：尚不清楚。
+      properties:
+        speed:
+          type: boolean
+          description: speed, speedmode, fallback
+        type:
+          type: boolean
+          description: type-mobile
+        os:
+          type: boolean
+        isp:
+          type: boolean
+        profiles:
+          type: boolean
+          description: 订单的已保存配置文件
+    Profile:
+      type: object
+      description: |
+        订单的配置文件（`standart` 和 `premium` 套餐，订单更新后）：保存的代理字符串参数，带有独立的登录名或独立的 IP 端口，以及可选的独立流量限额。配置文件的流量从订单中扣除（如果配置文件设有限额，也同时计入该限额）。
+      properties:
+        profile:
+          type: string
+          format: uuid
+        name:
+          type: string
+        plan:
+          type: string
+          enum:
+            - standart
+            - premium
+        login:
+          type: string
+          nullable: true
+          description: 配置文件的用户名（`rp_…`），与订单的 `proxy_password` 搭配使用
+        country:
+          type: string
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        city:
+          type: string
+          nullable: true
+        isp:
+          type: string
+          nullable: true
+        sticky:
+          type: boolean
+        ttl_secs:
+          type: integer
+          nullable: true
+        os:
+          type: string
+          nullable: true
+        session_mode:
+          type: integer
+          nullable: true
+          enum:
+            - 1
+            - 2
+        udp:
+          type: boolean
+        speed:
+          type: string
+          nullable: true
+        speedmode:
+          type: string
+          nullable: true
+        fallback:
+          type: string
+          nullable: true
+        type:
+          type: string
+          nullable: true
+          enum:
+            - mobile
+        allowed_ips:
+          type: array
+          items:
+            type: string
+          description: 无需密码即可连接的客户端地址/前缀；为空表示仅限登录名认证
+        port:
+          type: integer
+          nullable: true
+          description: 设置了 `allowed_ips` 时配置文件的端口（共享范围 10000–20000）
+        connection:
+          type: object
+          description: |
+            连接方式：按密码 `{host, http_port, socks5_port, login, auth: "password"}`；按 IP `{host, port, protocols: ["http", "socks5"], auth: "ip"}`
+          properties:
+            host:
+              type: string
+            http_port:
+              type: integer
+            socks5_port:
+              type: integer
+            port:
+              type: integer
+            login:
+              type: string
+            protocols:
+              type: array
+              items:
+                type: string
+            auth:
+              type: string
+              enum:
+                - password
+                - ip
+        traffic:
+          type: object
+          description: 配置文件的独立限额；以十进制字符串表示的字节数，无限额时为 `null`
+          properties:
+            own_limit:
+              type: boolean
+            cap_bytes:
+              type: string
+              nullable: true
+            spent_bytes:
+              type: string
+              nullable: true
+            left_bytes:
+              type: string
+              nullable: true
+        rotation:
+          type: object
+          nullable: true
+          description: |
+            配置文件的公开 IP 轮换链接；`null`：没有链接。每次读取配置文件（`GET /user/api/proxies/profiles`）都会返回 `url`，在重新签发（`POST …/rotation`）或撤销（`DELETE …/rotation`）之前一直有效。
+          properties:
+            url:
+              type: string
+              nullable: true
+              description: '`null`：无法显示该链接；请通过 `POST …/rotation` 签发新链接'
+    ProfileRequest:
+      type: object
+      description: |
+        配置文件设置，与代理字符串中的参数相同。未知字段和 `null` 值会被丢弃。规则：`os` 和 `session_mode` 仅适用于 `premium` 且为 Sticky；`speed` 仅适用于 Sticky；`type: mobile` 仅适用于指定了国家的 `premium`；在 `features` 中已关闭的参数会被拒绝（`<name>_off`）。
+      properties:
+        name:
+          type: string
+        country:
+          type: string
+        region:
+          type: string
+        city:
+          type: string
+        isp:
+          type: string
+        sticky:
+          type: boolean
+          description: 保持同一个 IP（Sticky 会话）；默认 false
+        ttl_secs:
+          type: integer
+        os:
+          type: string
+          enum:
+            - windows
+            - macos
+            - linux
+            - android
+            - ios
+            - other
+        session_mode:
+          type: integer
+          enum:
+            - 1
+            - 2
+        speed:
+          type: string
+          enum:
+            - medium
+            - high
+        speedmode:
+          type: string
+          enum:
+            - first
+            - window
+            - all
+        fallback:
+          type: string
+          enum:
+            - best
+        type:
+          type: string
+          enum:
+            - mobile
+            - resi
+          description: '`mobile`：该位置的移动 ISP（`-type-mobile`）；`resi` 或不填：任意 ISP'
+        udp:
+          type: boolean
+          description: '`-udp` 标志（支持 UDP 的 Sticky 会话）'
+        allowed_ips:
+          type: array
+          items:
+            type: string
+          description: 无需密码即可连接配置文件端口的地址或前缀（`203.0.113.7`、`198.51.100.0/24`）；为空表示仅限登录名认证
+        cap_bytes:
+          type: string
+          description: 创建时配置文件的初始流量限额，以十进制字符串表示的字节数；之后通过 `…/data/add|subtract` 修改
+      required:
+        - name
+    LoginFormat:
+      type: object
+      description: |
+        经销商的代理字符串格式（订单更新后）。适用于经销商及其所有子用户；字符串始终以登录名开头。
+      properties:
+        success:
+          type: boolean
+        available:
+          type: boolean
+          description: '`false`：不是经销商账户，或订单尚未具备字符串格式（`features_new` 为 false）；此时没有其他字段'
+        login:
+          type: string
+          nullable: true
+        original:
+          type: boolean
+          description: 接受 `plan-…` 字符串（默认 true）
+        standard:
+          type: boolean
+          description: 接受标准的 `login-key-value` 字符串（默认 true）；只有设置了自定义格式才能关闭它
+        revision:
+          type: string
+          description: 下一次 `PUT` 中 `expected_revision` 所用的修订号
+        definition:
+          type: object
+          nullable: true
+          description: |
+            `null`：标准字符串。否则为 `between`（参数之间的分隔符）和 `equals`（值前面的分隔符），各自取 `- _ . ~ ; , =` 之一，以及 `names`：您为各键设定的名称（`[a-z0-9_]{1,16}`）：country, region, city, isp, os, sid, ttl, session_ttl, session_mode, failover_after, rotation, allow_relaxed_geo, speed, speedmode, fallback, type, plan, udp。示例：`{"between": "_", "equals": "-", "names": {"country": "c", "region": "state"}}` → `shop24_c-us_state-texas`。
+          properties:
+            between:
+              type: string
+            equals:
+              type: string
+            names:
+              type: object
+              additionalProperties:
+                type: string
+      required:
+        - success
+        - available
+    LoginFormatUpdate:
+      type: object
+      description: |
+        `expected_revision` 以及至少一个其他字段；未提及的字段保持不变。不到一秒即对新连接生效；已打开的连接不会被断开。
+      properties:
+        expected_revision:
+          type: string
+          description: 来自 `GET` 的 `revision`；如果在此期间格式被修改，则返回 `409 revision_conflict`
+        definition:
+          type: object
+          nullable: true
+          description: 与 `LoginFormat.definition` 相同；`null`：恢复为标准字符串
+        original:
+          type: boolean
+        standard:
+          type: boolean
+      required:
+        - expected_revision
     CreateOrderAddonRequest:
       type: object
       properties:
@@ -748,7 +1123,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/orders/{order_id}/del-np/set:
     post:
       tags:
@@ -1142,7 +1517,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '401':
-          description: 未经授权
+          description: "未经授权"
           content:
             application/json:
               schema:
@@ -1167,6 +1542,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/orders/calculate:
     get:
       tags:
@@ -1302,7 +1679,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '401':
-          description: 未经授权
+          description: "未经授权"
           content:
             application/json:
               schema:
@@ -1352,7 +1729,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '401':
-          description: 未经授权
+          description: "未经授权"
           content:
             application/json:
               schema:
@@ -1402,7 +1779,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/me:
     get:
       tags:
@@ -1643,6 +2020,8 @@ paths:
           $ref: '#/components/responses/IdempotencyMismatch'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/orders/{id}/tag:
     post:
       tags:
@@ -1737,17 +2116,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/profile:
     get:
       tags:
         - Residential Proxies
-      summary: "账户所有者流量"
-      description: "返回给定代理类型的父账户自己的总数据和剩余数据，在父订单中聚合。与子用户端点不同，这反映了帐户所有者的数据，而不是子用户的数据。"
+      summary: 订单信息：流量、凭据和套餐参数
+      description: |
+        套餐 `proxy_type` 的订单信息：账户所有者自己的总流量和剩余流量（而非子用户的）、代理字符串的凭据，以及订单更新后的套餐参数。这不是配置文件：已保存的配置文件由 `GET /user/api/proxies/profiles` 列出。`features_new` 表示订单是否已具备配置文件和经销商字符串格式。`plan`、`status`、`expires` 和 `features` 在订单更新后添加。`unlimited` 没有流量限额；其流量数值可能为零。
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
       responses:
@@ -1772,12 +2154,38 @@ paths:
                   proxy_password:
                     type: string
                     description: "父帐户的代理密码"
+                  proxy_username:
+                    type: string
+                    nullable: true
+                    description: 登录名，即代理字符串用户名的开头部分；未知时为 `null`
+                  features_new:
+                    type: boolean
+                    description: 订单已启用配置文件（`/user/api/proxies/profiles`）和经销商字符串格式
+                  plan:
+                    type: string
+                    enum:
+                      - standart
+                      - premium
+                      - unlimited
+                    description: 订单的套餐；订单更新后提供
+                  status:
+                    type: string
+                    nullable: true
+                    description: 订单状态（`active`、…）；订单更新后提供
+                  expires:
+                    type: string
+                    format: date-time
+                    nullable: true
+                    description: 订单结束时间；`null`：无结束日期；订单更新后提供
+                  features:
+                    $ref: '#/components/schemas/PackageFeatures'
                 required:
                   - success
                   - data
                   - data_remain
                   - data_spent
                   - proxy_password
+                  - features_new
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -1785,7 +2193,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/analytics/{kind}:
     get:
       tags:
@@ -1800,6 +2208,10 @@ paths:
         * `connections`：当前打开的连接（无时间段）。
 
         默认只统计账户自身的流量。传入 `include_sub_users=true` 可加上该账户的所有子用户。
+
+        订单更新后，时间段按整天计算（UTC；接受 `timezone` 但会忽略）：`start` 和 `end` 接受相同的格式，日期时间会截断到当天，`end` 恰好为 `00:00` 时不包括当天；不带 `end` 时截至今天，不带 `start` 时为截至 `end` 的 7 天。`requests` 仅适用于不超过 31 天的时间段：更长的 `overall` 时间段返回按天统计的流量，且 `requests: 0`；`domains` 接受最长 31 天的时间段。`limit`（1–1024）和 `offset` 用于 `overall` 和 `domains` 的分页：不带 `limit` 时，`overall` 返回整个时间段，`domains` 最多返回 1024 个主机。
+
+        `next` 和 `previous` 是相邻页面的链接（首尾两端为 `null`）。
       parameters:
         - in: path
           name: kind
@@ -1814,7 +2226,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
         - in: query
@@ -1844,7 +2256,7 @@ paths:
         - in: query
           name: limit
           required: false
-          description: 每页数量
+          description: 每页数量；通过响应中的 `next` / `previous` 在页面之间切换
           schema:
             type: integer
         - in: query
@@ -1855,7 +2267,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: 成功
+          description: "成功"
           content:
             application/json:
               schema:
@@ -1867,19 +2279,19 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-user/{user_id}/analytics/{kind}:
     get:
       tags:
         - Residential Proxies
       summary: 子用户统计
       description: |
-        账户下单个子用户的同类统计。访问权限由提供商校验：请求以账户身份发出，而账户只能读取自己的子用户。
+        账户下单个子用户的同类统计。账户只能读取自己的子用户。时间段规则与 `GET /user/api/proxies/analytics/{kind}` 相同。
       parameters:
         - in: path
           name: user_id
           required: true
-          description: 子用户在提供商处的 ID
+          description: 子用户 ID（子用户列表中的 `user_id`）
           schema:
             type: string
         - in: path
@@ -1895,7 +2307,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
         - in: query
@@ -1919,7 +2331,7 @@ paths:
         - in: query
           name: limit
           required: false
-          description: 每页数量
+          description: 每页数量；通过响应中的 `next` / `previous` 在页面之间切换
           schema:
             type: integer
         - in: query
@@ -1930,7 +2342,7 @@ paths:
             type: integer
       responses:
         '200':
-          description: 成功
+          description: "成功"
           content:
             application/json:
               schema:
@@ -1942,7 +2354,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-users:
     get:
       tags:
@@ -1952,7 +2364,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
         - in: query
@@ -1968,7 +2380,7 @@ paths:
         - in: query
           name: search
           required: false
-          description: 在提供商侧按子用户名称或登录名搜索
+          description: 按子用户名称或登录名搜索
           schema:
             type: string
       responses:
@@ -1993,6 +2405,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: 子用户的登录名，即其代理字符串的开头部分；订单更新后提供
+                        is_active:
+                          type: boolean
+                          description: 子用户已启用；订单更新后提供
                         proxy_password:
                           type: string
                         data:
@@ -2015,7 +2433,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          $ref: '#/components/responses/UpstreamError'
+          $ref: '#/components/responses/TemporaryError'
   /user/api/proxies/sub-user/{user_id}:
     get:
       tags:
@@ -2030,7 +2448,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
       responses:
@@ -2053,6 +2471,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: 子用户的登录名，即其代理字符串的开头部分；订单更新后提供
+                        is_active:
+                          type: boolean
+                          description: 子用户已启用；订单更新后提供
                         proxy_password:
                           type: string
                         data:
@@ -2075,7 +2499,7 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 提供商错误（子用户可能仍然存在，请重试）
+          description: 服务出错（子用户可能仍然存在，请重试）
           content:
             application/json:
               schema:
@@ -2113,11 +2537,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 提供商未删除该子用户（仍然存在）。删除已删除的子用户视为成功。
+          description: 子用户未被删除（仍然存在）。删除已删除的子用户视为成功。
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
     patch:
       tags:
         - Residential Proxies
@@ -2131,7 +2557,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
       requestBody:
@@ -2162,6 +2588,8 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user:
     post:
       tags:
@@ -2174,7 +2602,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
       requestBody:
@@ -2188,8 +2616,11 @@ paths:
                 name:
                   type: string
                 data:
-                  type: integer
-                  description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000。可使用最多 2 位小数，例如 `1.5` 或 `0.25`；小数位更多时返回 400。数值会换算为字节并取整为整字节。
                 data_bytes:
                   type: integer
                   format: int64
@@ -2215,6 +2646,12 @@ paths:
                           type: string
                         first_name:
                           type: string
+                        username:
+                          type: string
+                          description: 子用户的登录名，即其代理字符串的开头部分；订单更新后提供
+                        is_active:
+                          type: boolean
+                          description: 子用户已启用；订单更新后提供
                         proxy_password:
                           type: string
                         data:
@@ -2230,7 +2667,7 @@ paths:
                         - data
                         - data_spent
         '400':
-          description: '校验错误，或提供商拒绝了请求（`rejected: true`）；未创建任何内容'
+          description: '校验错误，或请求被拒绝（`rejected: true`）；未创建任何内容'
           content:
             application/json:
               schema:
@@ -2246,11 +2683,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 提供商不可达：结果未知；请使用同一个 Idempotency-Key 重试
+          description: 服务不可达：结果未知；请使用同一个 Idempotency-Key 重试
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/data/add:
     post:
       tags:
@@ -2266,7 +2705,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
       requestBody:
@@ -2278,8 +2717,11 @@ paths:
               description: 必须提供 `data` 或 `data_bytes`；两者都提供时以 `data_bytes` 为准。
               properties:
                 data:
-                  type: integer
-                  description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000。可使用最多 2 位小数，例如 `1.5` 或 `0.25`；小数位更多时返回 400。数值会换算为字节并取整为整字节。
                 data_bytes:
                   type: integer
                   format: int64
@@ -2303,7 +2745,7 @@ paths:
                   - success
                   - message
         '400':
-          description: '校验错误，或提供商拒绝了操作（`rejected: true`）；配额未改变'
+          description: '校验错误，或操作被拒绝（`rejected: true`）；配额未改变'
           content:
             application/json:
               schema:
@@ -2319,11 +2761,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 提供商不可达：结果未知；请使用同一个 Idempotency-Key 重试
+          description: 服务不可达：结果未知；请使用同一个 Idempotency-Key 重试
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/data/subtract:
     post:
       tags:
@@ -2339,7 +2783,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
       requestBody:
@@ -2351,8 +2795,11 @@ paths:
               description: 必须提供 `data` 或 `data_bytes`；两者都提供时以 `data_bytes` 为准。
               properties:
                 data:
-                  type: integer
-                  description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: 容量（GB，1 GB = 1 073 741 824 字节），最多 100 000。可使用最多 2 位小数，例如 `1.5` 或 `0.25`；小数位更多时返回 400。数值会换算为字节并取整为整字节。
                 data_bytes:
                   type: integer
                   format: int64
@@ -2376,7 +2823,7 @@ paths:
                   - success
                   - message
         '400':
-          description: '校验错误，或提供商拒绝了操作（`rejected: true`）；配额未改变'
+          description: '校验错误，或操作被拒绝（`rejected: true`）；配额未改变'
           content:
             application/json:
               schema:
@@ -2392,11 +2839,13 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 提供商不可达：结果未知；请使用同一个 Idempotency-Key 重试
+          description: 服务不可达：结果未知；请使用同一个 Idempotency-Key 重试
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/sub-user/{user_id}/password:
     post:
       tags:
@@ -2411,7 +2860,7 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
       responses:
@@ -2441,23 +2890,51 @@ paths:
         '500':
           $ref: '#/components/responses/ServerError'
         '502':
-          description: 提供商未更换密码（旧密码仍然有效）
+          description: 密码未更改（旧密码仍然有效）
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
   /user/api/proxies/countries:
     get:
       tags:
         - Residential Proxies
       summary: 国家列表
+      description: |
+        完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
+        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: 成功的
@@ -2469,26 +2946,64 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 无权查看设备数量的账户使用了设备数量筛选
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: 位置数据暂时不可用；请稍后重试（`Failed to get residential proxy <kind>`）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/regions:
     get:
       tags:
         - Residential Proxies
       summary: 地区列表
+      description: |
+        完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
+        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
         - in: query
           name: country_code
           required: true
-          description: ISO国家代码
+          description: "ISO国家代码"
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: 成功的
@@ -2500,24 +3015,39 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 无权查看设备数量的账户使用了设备数量筛选
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: 位置数据暂时不可用；请稍后重试（`Failed to get residential proxy <kind>`）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/cities:
     get:
       tags:
         - Residential Proxies
       summary: 城市列表
+      description: |
+        完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
+        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: 代理类型（standart | premium | unlimited）
+          description: 代理类型：`standart`、`premium` 或 `unlimited`
           schema:
             type: string
         - in: query
           name: country_code
           required: true
-          description: ISO国家代码
+          description: "ISO国家代码"
           schema:
             type: string
         - in: query
@@ -2526,6 +3056,29 @@ paths:
           description: 地区代码（州/省）
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: 成功的
@@ -2537,23 +3090,45 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 无权查看设备数量的账户使用了设备数量筛选
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: 位置数据暂时不可用；请稍后重试（`Failed to get residential proxy <kind>`）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /user/api/proxies/isps:
     get:
       tags:
         - Residential Proxies
       summary: "列出 ISP"
-      description: "城市内可用的互联网提供商；继国家、地区、城市之后的第四个目标级别。与其他位置端点不同，这个端点需要完整的链：`country_code`、`region_code` 和 `city_code` 都是必需的，因为上游 ISP 与城市绑定。仅高级套餐：不为标准套餐和无限制套餐维护 ISP 目录，任何其他 `proxy_type` 都会被拒绝并返回 400。仅列出主要城市的 ISP，因此对于较小的城市，带有 `count: 0` 的空 `results` 是正常答案。"
+      description: |
+        用于代理字符串 `isp` 参数的互联网服务提供商（ISP）。
+        * 整个国家的 ISP：只需 `country_code`；
+        * 某个地区的 ISP：加上 `region_code`；
+        * 某个城市的 ISP：同时加上 `city_code` 和 `region_code`。城市代码仅在所属地区内唯一（同一代码可能对应一个国家中多个地区的城市），因此城市总是与其地区一起指定。
+
+        订单更新前，仅为 `premium` 套餐提供 ISP，且必须同时给出 `country_code`、`region_code` 和 `city_code`；更新后，适用于所有套餐，并可在上述三个级别中的任一级别查询。某个城市可能没有列出 ISP：`results` 为空且 `count: 0` 是正常响应。
+        完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
+        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: "必须为 `premium`；ISP 定向仅适用于 premium 套餐。"
+          description: 您订单的套餐（`standart`、`premium`、`unlimited`）；订单更新前仅限 `premium`
           schema:
             type: string
             enum:
+              - standart
               - premium
+              - unlimited
         - in: query
           name: country_code
           required: true
@@ -2562,16 +3137,39 @@ paths:
             type: string
         - in: query
           name: region_code
-          required: true
-          description: "地区或州代码"
+          required: false
+          description: 地区代码（州/省代码）：查询该地区的 ISP；与 `city_code` 一起使用时必填。订单更新前始终必填
           schema:
             type: string
         - in: query
           name: city_code
-          required: true
-          description: "来自 GET /user/api/proxies/cities 的城市代码"
+          required: false
+          description: 来自 `GET /user/api/proxies/cities` 的城市代码：查询该城市的 ISP；需要同时提供 `region_code`（城市代码仅在地区内唯一）。订单更新前始终必填
           schema:
             type: string
+        - in: query
+          name: min_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: max_count
+          required: false
+          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          schema:
+            type: integer
+            minimum: 0
+        - in: query
+          name: type
+          required: false
+          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          schema:
+            type: string
+            enum:
+              - mobile
+              - resi
       responses:
         '200':
           description: "成功"
@@ -2583,8 +3181,520 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: 无权查看设备数量的账户使用了设备数量筛选
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '500':
           $ref: '#/components/responses/ServerError'
+        '502':
+          description: 位置数据暂时不可用；请稍后重试（`Failed to get residential proxy <kind>`）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /user/api/proxies/password:
+    post:
+      tags:
+        - Residential Proxies
+      summary: 更改账户的代理密码
+      description: |
+        为您的 `proxy_type` 订单签发新的代理密码，与个人中心的“更改密码”按钮作用相同。旧密码对新连接失效；子用户保留各自的密码。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: 成功的
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: Proxy password changed successfully
+                  proxy_password:
+                    type: string
+                    nullable: true
+                    description: 新的代理密码（`null`：本次调用未返回；请通过 `GET /user/api/proxies/profile` 读取）
+                required:
+                  - success
+                  - message
+                  - proxy_password
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          description: 该账户没有此套餐的订单
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          description: 密码服务出错；旧密码可能仍然有效。请通过 `GET /user/api/proxies/profile` 确认，或使用同一个 Idempotency-Key 重试
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /user/api/proxies/login-format:
+    get:
+      tags:
+        - Residential Proxies
+      summary: 经销商代理字符串格式
+      description: |
+        经销商账户的代理字符串格式（订单更新后）：分隔符、键名，以及是否仍接受 `plan-…` 和标准字符串。适用于经销商及其所有子用户。如果不是经销商账户，或订单尚未具备字符串格式（`features_new` 为 false），则返回 `{"success": true, "available": false}`。
+      parameters:
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: 成功的
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFormat'
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    put:
+      tags:
+        - Residential Proxies
+      summary: 保存经销商代理字符串格式
+      description: |
+        在一次更改中保存格式以及 `original` / `standard` 开关（基于 `expected_revision` 的 compare-and-set）。仅限经销商账户。不到一秒即对新连接生效；已打开的连接不会被断开。已关闭的字符串会收到常规的 `407`，不会被封禁。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginFormatUpdate'
+            example:
+              expected_revision: '0'
+              definition:
+                between: _
+                equals: '-'
+                names:
+                  country: c
+                  region: state
+              original: false
+      responses:
+        '200':
+          description: 更改后的格式
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginFormat'
+        '400':
+          description: |
+            请求体不是 `expected_revision` 加上 `definition`、`original`、`standard` 中的至少一项（`Body: …`），或格式被拒绝（两个名称无法区分、分隔符不在列表中、在没有自定义格式的情况下关闭了标准字符串…）；原因见 `message`。纯文本 400：没有 `proxy_type` 的有效订单。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: '`Only reseller accounts can set the proxy string format`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '409':
+          description: '`message` 为代码 `revision_conflict`：自您 `GET` 之后格式已被更改；请重新读取'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles:
+    get:
+      tags:
+        - Residential Proxies
+      summary: 列出配置文件
+      description: |
+        您订单的配置文件（`standart` 和 `premium`，订单更新后：即订单信息 `GET /user/api/proxies/profile` 中 `features_new` 为 true 时）。配置文件以独立的登录名（`rp_…`，使用订单密码）或在 IP 端口上为列出的客户端地址保存代理字符串参数，并可设置独立的流量限额。
+      parameters:
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: 成功的
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  count:
+                    type: integer
+                  profiles:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - count
+                  - profiles
+        '400':
+          description: '`Profiles exist only for traffic packages`（`unlimited`），或纯文本 400：没有 `proxy_type` 的有效订单'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+            text/plain:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles/{profile_id}:
+    put:
+      tags:
+        - Residential Proxies
+      summary: 创建或修改配置文件
+      description: |
+        使用您的 UUID 创建配置文件，或将其更新为与请求体一致。重复发送相同的请求体不会产生任何更改，因此可以安全重试。只有当 IP 配置文件的新地址列表与该端口上另一个配置文件的列表重叠时，其端口才可能更改。更改对新连接生效；修改 `allowed_ips` 或设置不会影响其他配置文件。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          description: 由您选择的 UUID
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileRequest'
+            example:
+              name: shop-us
+              country: us
+              region: texas
+              sticky: true
+              ttl_secs: 1800
+              udp: true
+      responses:
+        '200':
+          description: 更改后的配置文件
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: 删除配置文件
+      description: 关闭配置文件的登录名和端口，并断开其连接。删除已删除的配置文件视为成功。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: 成功的
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                    example: Profile deleted
+                required:
+                  - success
+                  - message
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/proxies/profiles/{profile_id}/rotation:
+    post:
+      tags:
+        - Residential Proxies
+      summary: 签发配置文件的 IP 轮换链接
+      description: |
+        签发一个公开链接（`profile.rotation.url`，即本 API 的 `…/user/api/rotate/<token>`），用于更换配置文件 Sticky 会话的 IP。新链接会取代旧链接，旧链接随即失效。读取配置文件时也会返回该链接（`GET /user/api/proxies/profiles` → `rotation.url`），在重新签发或撤销之前一直有效。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: 带 `rotation.url` 的配置文件
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+    delete:
+      tags:
+        - Residential Proxies
+      summary: 撤销配置文件的 IP 轮换链接
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/ProxyType'
+      responses:
+        '200':
+          description: 不带链接的配置文件（`rotation` 为 null）
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+  /user/api/proxies/profiles/{profile_id}/data/{op}:
+    post:
+      tags:
+        - Residential Proxies
+      summary: 增加或减少配置文件限额中的流量
+      description: |
+        修改配置文件的独立流量限额（第一次修改时创建该限额）。配置文件的流量仍从订单中扣除。使用同一个 Idempotency-Key 重试不会两次修改限额。
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - in: path
+          name: profile_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: op
+          required: true
+          description: '`add` 或 `subtract`（其他值返回 404）'
+          schema:
+            type: string
+            enum:
+              - add
+              - subtract
+        - $ref: '#/components/parameters/ProxyType'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: 必须提供 `data` 或 `data_bytes`；两者都提供时以 `data_bytes` 为准。
+              properties:
+                data:
+                  type: number
+                  format: double
+                  minimum: 0.01
+                  maximum: 100000
+                  description: 容量（GB，1 GB = 1 073 741 824 字节），最多 2 位小数
+                data_bytes:
+                  type: integer
+                  format: int64
+                  description: 容量（字节），最多 100 000 GB
+      responses:
+        '200':
+          description: 更改后的配置文件
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  profile:
+                    $ref: '#/components/schemas/Profile'
+                required:
+                  - success
+                  - profile
+        '400':
+          $ref: '#/components/responses/Refused'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotUpdated'
+        '500':
+          $ref: '#/components/responses/ServerError'
+        '502':
+          $ref: '#/components/responses/TemporaryError'
+        '503':
+          $ref: '#/components/responses/Unavailable'
+  /user/api/rotate/{token}:
+    get:
+      tags:
+        - Residential Proxies
+      summary: 通过公开链接更换配置文件的 IP
+      description: |
+        来自 `POST /user/api/proxies/profiles/{profile_id}/rotation` 的公开链接；无需 API 密钥：令牌就是唯一的密钥，请妥善保密。配置文件的 Sticky 会话会获得新的 IP；该配置文件已打开的连接会重新连接。每个链接每秒最多一次。`POST` 的作用相同。
+      security: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 43
+            maxLength: 43
+      responses:
+        '204':
+          description: IP 将会更换
+        '404':
+          description: '`Rotation link not found`（未知或已撤销的链接）'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: '`Not more than once a second`（同一地址请求过多未知链接后也会返回）'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: '`Rotation is temporarily unavailable`；请重试'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+    post:
+      tags:
+        - Residential Proxies
+      summary: 通过公开链接更换配置文件的 IP（POST）
+      description: 与 `GET` 相同。
+      security: []
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema:
+            type: string
+            minLength: 43
+            maxLength: 43
+      responses:
+        '204':
+          description: IP 将会更换
+        '404':
+          description: '`Rotation link not found`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          description: '`Not more than once a second`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: '`Rotation is temporarily unavailable`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /health:
     get:
       tags:
