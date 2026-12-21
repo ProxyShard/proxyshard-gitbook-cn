@@ -19,7 +19,7 @@
 openapi: 3.0.3
 info:
   title: ShardX 用户 API 计费
-  version: 1.4.3
+  version: 1.4.4
 servers:
   - url: https://user-api.shardx.com
 security:
@@ -2905,6 +2905,7 @@ paths:
       description: |
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
         经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
+        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
       parameters:
         - in: query
           name: proxy_type
@@ -2915,7 +2916,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
           schema:
             type: integer
             minimum: 0
@@ -2968,6 +2969,7 @@ paths:
       description: |
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
         经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
+        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
       parameters:
         - in: query
           name: proxy_type
@@ -2984,7 +2986,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
           schema:
             type: integer
             minimum: 0
@@ -3037,6 +3039,7 @@ paths:
       description: |
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
         经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
+        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
       parameters:
         - in: query
           name: proxy_type
@@ -3059,7 +3062,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
           schema:
             type: integer
             minimum: 0
@@ -3118,6 +3121,7 @@ paths:
         订单更新前，仅为 `premium` 套餐提供 ISP，且必须同时给出 `country_code`、`region_code` 和 `city_code`；更新后，适用于所有套餐，并可在上述三个级别中的任一级别查询。某个城市可能没有列出 ISP：`results` 为空且 `count: 0` 是正常响应。
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
         经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
+        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
       parameters:
         - in: query
           name: proxy_type
@@ -3150,7 +3154,7 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
           schema:
             type: integer
             minimum: 0
