@@ -10,6 +10,10 @@
   * [Standard Residential](our-products/residential-proxies/standard-residential.md)
   * [Premium Residential](our-products/residential-proxies/premium-residential.md)
   * [Unlimited Residential](our-products/residential-proxies/unlimited-residential-proxy.md)
+  * [会话与筛选条件](our-products/residential-proxies/how-to-use-residential-proxies.md)
+  * [连接字符串](our-products/residential-proxies/connection-string.md)
+  * [配置文件 (Profiles)](our-products/residential-proxies/profiles.md)
+  * [用户 (Users)](our-products/residential-proxies/users.md)
   * [Standard 和 Unlimited 可用国家](our-products/residential-proxies/available-countries.md)
   * [Premium 可用国家](our-products/residential-proxies/premium-available-countries.md)
 * [数据中心代理](our-products/datacenter-proxies.md)
@@ -132,6 +136,12 @@
 ## API 与集成 <a href="#api-and-integrations" id="api-and-integrations"></a>
 
 * [开始使用](proxyshard-api/getting-started.md)
+* [通过 API 使用住宅代理](proxyshard-api/residential/README.md)
+  * [配置文件与 IP 轮换](proxyshard-api/residential/profiles.md)
+  * [用户与访问权限](proxyshard-api/residential/users.md)
+  * [统计数据](proxyshard-api/residential/statistics.md)
+  * [经销商设置](proxyshard-api/residential/resellers.md)
+  * [错误与重试](proxyshard-api/residential/errors.md)
 
 ## ShardX API <a href="#shardx-api" id="shardx-api"></a>
 

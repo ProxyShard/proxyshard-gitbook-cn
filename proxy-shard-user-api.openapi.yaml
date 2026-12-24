@@ -31,7 +31,7 @@ tags:
     description: 数据中心和 ISP 代理的操作
   - name: Residential Proxies
     description: |
-      住宅代理相关操作。每个住宅代理端点都按 `proxy_type` 选择您的订单：`standart`、`premium` 或 `unlimited`；如果没有该套餐的有效订单，则返回纯文本 400。
+      住宅代理 API 支持 Standard 和 Premium。请将 `proxy_type` 设为 `standart` 或 `premium`。若所选套餐没有有效订单，API 将返回 400 和错误消息。
 
       **订单更新。** 新功能（配置文件、IP 轮换链接、经销商字符串格式、下文所述的代理字符串附加参数，以及本参考中标注的附加字段）在您订单的套餐更新后可用。更新不会破坏现有集成：路径、参数和字段保持不变且含义不变；只会新增字段。订单信息（`GET /user/api/proxies/profile`）显示订单是否已具备新功能：订单更新后会出现 `plan`，`features_new` 表示该订单是否已启用配置文件和经销商字符串格式。
 
@@ -39,13 +39,15 @@ tags:
 
       **代理字符串（更新后）。** 主机和端口与您的订单相同（HTTP `8080`，SOCKS5 `1080`）。密码为订单信息（`GET /user/api/proxies/profile`）中的 `proxy_password`，或子用户的密码。用户名为您的登录名（`proxy_username`，或子用户的 `username`），后面可选地附加 `-key-value` 对，例如 `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`：
       * `country`（ISO 代码或 `any`）、`region`、`city`、`isp`、`asn`：来自位置端点（`/user/api/proxies/countries`、`regions`、`cities`、`isps`）的代码；值内部不能包含连字符；
-      * `sid`：Sticky 会话 ID `[A-Za-z0-9_]{1,64}`（区分大小写）；不带它时，每个连接都可能获得新的 IP；`ttl`：Sticky IP 的保持时长，以秒为单位（`ttl-1800`）或使用 `XhYmZs` 格式（`ttl-30m`）；
-      * 仅限 `premium`：`session_mode-1`（设备离线时切换到其他 IP，默认）或 `session_mode-2`（严格模式：保持该 IP），以及 `os`（`windows`、`macos`、`linux`、`android`、`ios`）；
-      * `speed`（`medium`、`high`；仅限 Sticky）、`speedmode`（`first`、`window`、`all`）、`fallback`（`best`）；
-      * `type-mobile`：指定位置的移动 ISP（`premium`，必须指定国家）；
-      * `udp`：不带值的标志；Sticky 会话会获得支持 UDP 的 IP，因此该会话的 TCP 和 UDP 都从同一个 IP 出口；没有这样的 IP 时，请求会以 `4004` 被拒绝。
+      * `sid` 是 Sticky 会话 ID，格式为 `[A-Za-z0-9_]{1,64}`，区分大小写。省略 `sid` 时，每个新连接可能使用不同的 IP。
+      * `ttl` 指定会话时长，范围为 60 至 86,400 秒。可用秒数（`-ttl-1800`）或 `XhYmZs` 格式（`-ttl-30m`）。控制面板中的 `TTL = 0` 表示 24 小时。
+      * 在 Premium 上，默认的 `-session_mode-1` 允许设备离线后切换 IP。`Static IP`（`-session_mode-2`）会保留原 IP 绑定。设备重新上线或会话结束前，连接可能不可用。
+      * 在 Premium 上，`os` 可指定设备操作系统（`windows`、`macos`、`linux`、`android`、`ios`）。要使用移动运营商，请指定国家或地区并添加 `-type-mobile`。选择运营商或网络类型无需指定省/州和城市。
+      * `-speed-medium` 的速度门槛为 10 Mbps，`-speed-high` 为 25 Mbps。Standard 和 Premium 的 Sticky 会话支持速度筛选。省略 `speed` 时，选择设备不考虑速度。
+      * 若没有符合条件的设备达到门槛，`-fallback-best` 允许选择最接近的可用速度。控制面板默认为 `Best`。如要严格限制速度（`Fallback → Off`），请设置 `-speed-medium` 或 `-speed-high` 并省略 `-fallback-best`。此时没有设备达标就会连接失败。未设置 `speed` 时，`fallback` 不生效。
+      * `-udp` 是无值标记。在 `Sticky`、`Rotating` 和 `Static IP` 模式下，启用后只选择支持 UDP 的设备。省略时不检查 UDP 支持情况。带有 `-udp` 的 Sticky 会话中，TCP 和 UDP 使用同一出口 IP。会话设备不支持 UDP 时，代理返回错误码 `4004`。
 
-      套餐支持 `speed`/`type`/`os`/`isp` 中的哪些参数，见订单信息（`GET /user/api/proxies/profile`）中的 `features`；已关闭的参数会被忽略。带值的未知键会被忽略。配置文件的登录名（`rp_…`）或其 IP 端口会取代这些参数（见配置文件端点）。经销商可以重命名键和分隔符（`/user/api/proxies/login-format`）。
+      `GET /user/api/proxies/profile` 在 `features` 中返回套餐功能。单次连接的速度在用户名中设置，已保存配置文件的速度在 `speed` 字段中设置。带值的未知键会被忽略。通过配置文件用户名（`rp_…`）或 IP 认证端口连接时使用配置文件中的设置。经销商可通过 `/user/api/proxies/login-format` 更改键名和分隔符。
 
       **代理错误代码。** 代理拒绝连接时，HTTP 客户端会收到下表中的状态码，响应体为空，并带有两个标头：`X-Error-Code`（代码）和 `X-Error-Message`（其文本）；`407` 还带有 `Proxy-Authenticate: Basic realm="proxy"`。SOCKS5 客户端会收到下表中的应答（SOCKS5 没有文本：请根据应答判断，必要时通过 HTTP 重复请求以读取代码）。目标网站本身的响应（在 `200 Connection Established` 或 SOCKS5 应答 `00` 之后）原样传递。
 
@@ -84,13 +86,12 @@ components:
       in: query
       name: proxy_type
       required: true
-      description: 您有效订单的住宅套餐：`standart`、`premium` 或 `unlimited`
+      description: '有效订单的住宅代理套餐，取值为 `standart` 或 `premium`'
       schema:
         type: string
         enum:
           - standart
           - premium
-          - unlimited
     IdempotencyKey:
       in: header
       name: Idempotency-Key
@@ -803,11 +804,11 @@ components:
       type: object
       nullable: true
       description: |
-        订单信息（`GET /user/api/proxies/profile`）中的 `features` 字段：订单套餐支持哪些代理字符串附加参数。订单更新后才有此字段。已关闭的参数在代理字符串中会被忽略（连接照常处理，只是不使用该参数），在配置文件中会被拒绝（`<name>_off`）。Sticky/轮换、国家、地区、城市和 `-udp` 标志始终可用。`null`：尚不清楚。
+        订单升级后，`GET /user/api/proxies/profile` 在 `features` 中返回套餐支持的功能。连接参数在用户名或配置文件中设置。用户名中不支持的参数会被忽略，保存配置文件时则返回 `<name>_off`。Sticky、轮换、国家或地区、省/州、城市和 `-udp` 始终可用。`null` 表示套餐信息暂时未知。
       properties:
         speed:
           type: boolean
-          description: speed, speedmode, fallback
+          description: '订单的速度设置标记。在用户名或配置文件的 `speed` 字段中指定 `medium` 或 `high`。'
         type:
           type: boolean
           description: type-mobile
@@ -854,26 +855,28 @@ components:
         ttl_secs:
           type: integer
           nullable: true
+          description: '会话时长，单位为秒'
         os:
           type: string
           nullable: true
         session_mode:
           type: integer
           nullable: true
+          description: '在 Premium 上，`1` 允许设备离线后切换 IP。`2` 对应 `Static IP`。'
           enum:
             - 1
             - 2
         udp:
           type: boolean
+          description: '`true` 仅选择支持 UDP 的设备。`false` 不检查 UDP 支持情况。'
         speed:
           type: string
           nullable: true
-        speedmode:
-          type: string
-          nullable: true
+          description: '设备速度筛选门槛。`medium` 为 10 Mbps，`high` 为 25 Mbps。'
         fallback:
           type: string
           nullable: true
+          description: '`best` 允许选择低于且最接近门槛的可用速度。仅与 `speed` 一起使用时生效。'
         type:
           type: string
           nullable: true
@@ -940,7 +943,7 @@ components:
     ProfileRequest:
       type: object
       description: |
-        配置文件设置，与代理字符串中的参数相同。未知字段和 `null` 值会被丢弃。规则：`os` 和 `session_mode` 仅适用于 `premium` 且为 Sticky；`speed` 仅适用于 Sticky；`type: mobile` 仅适用于指定了国家的 `premium`；在 `features` 中已关闭的参数会被拒绝（`<name>_off`）。
+        配置文件设置与代理字符串参数对应。`premium` 上的 `os` 支持 Rotating 和 Sticky。`session_mode` 要求 `premium` 和 `sticky: true`。`speed` 要求 `sticky: true`。`type: mobile` 需要 `premium` 并指定国家或地区。API 忽略未知字段和 `null` 值。若参数在 `features` 中被禁用，则返回 `<name>_off`。
       properties:
         name:
           type: string
@@ -957,6 +960,7 @@ components:
           description: 保持同一个 IP（Sticky 会话）；默认 false
         ttl_secs:
           type: integer
+          description: '会话时长，单位为秒。例如，1800 表示 30 分钟。'
         os:
           type: string
           enum:
@@ -968,22 +972,19 @@ components:
             - other
         session_mode:
           type: integer
+          description: '模式 `1` 允许设备离线后切换 IP。模式 `2`（`Static IP`）保留原 IP 绑定直到 TTL 到期。'
           enum:
             - 1
             - 2
         speed:
           type: string
+          description: '`medium` 表示至少 10 Mbps，`high` 表示至少 25 Mbps。无速度要求时省略此字段。'
           enum:
             - medium
             - high
-        speedmode:
-          type: string
-          enum:
-            - first
-            - window
-            - all
         fallback:
           type: string
+          description: '未达到门槛时，`best` 选择最接近的可用速度。例如，`speed: high` 会在 12 和 17 Mbps 中选择 17 Mbps。未设置 `speed` 时此项不生效。'
           enum:
             - best
         type:
@@ -994,7 +995,7 @@ components:
           description: '`mobile`：该位置的移动 ISP（`-type-mobile`）；`resi` 或不填：任意 ISP'
         udp:
           type: boolean
-          description: '`-udp` 标志（支持 UDP 的 Sticky 会话）'
+          description: '`true` 只选择支持 UDP 的设备。`false` 允许选择支持或不支持 UDP 的设备。'
         allowed_ips:
           type: array
           items:
@@ -1031,7 +1032,7 @@ components:
           type: object
           nullable: true
           description: |
-            `null`：标准字符串。否则为 `between`（参数之间的分隔符）和 `equals`（值前面的分隔符），各自取 `- _ . ~ ; , =` 之一，以及 `names`：您为各键设定的名称（`[a-z0-9_]{1,16}`）：country, region, city, isp, os, sid, ttl, session_ttl, session_mode, failover_after, rotation, allow_relaxed_geo, speed, speedmode, fallback, type, plan, udp。示例：`{"between": "_", "equals": "-", "names": {"country": "c", "region": "state"}}` → `shop24_c-us_state-texas`。
+            `null`：标准字符串。否则为 `between`（参数之间的分隔符）和 `equals`（值前面的分隔符），各自取 `- _ . ~ ; , =` 之一，以及 `names`：您为各键设定的名称（`[a-z0-9_]{1,16}`）：country, region, city, isp, os, sid, ttl, session_ttl, session_mode, failover_after, rotation, allow_relaxed_geo, speed, fallback, type, plan, udp。示例：`{"between": "_", "equals": "-", "names": {"country": "c", "region": "state"}}` → `shop24_c-us_state-texas`。
           properties:
             between:
               type: string
@@ -2124,14 +2125,9 @@ paths:
         - Residential Proxies
       summary: 订单信息：流量、凭据和套餐参数
       description: |
-        套餐 `proxy_type` 的订单信息：账户所有者自己的总流量和剩余流量（而非子用户的）、代理字符串的凭据，以及订单更新后的套餐参数。这不是配置文件：已保存的配置文件由 `GET /user/api/proxies/profiles` 列出。`features_new` 表示订单是否已具备配置文件和经销商字符串格式。`plan`、`status`、`expires` 和 `features` 在订单更新后添加。`unlimited` 没有流量限额；其流量数值可能为零。
+        套餐 `proxy_type` 的订单信息：账户所有者自己的总流量和剩余流量（而非子用户的）、代理字符串的凭据，以及订单更新后的套餐参数。这不是配置文件：已保存的配置文件由 `GET /user/api/proxies/profiles` 列出。`features_new` 表示订单是否已具备配置文件和经销商字符串格式。`plan`、`status`、`expires` 和 `features` 在订单更新后添加。
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       responses:
         '200':
           description: "成功"
@@ -2166,7 +2162,6 @@ paths:
                     enum:
                       - standart
                       - premium
-                      - unlimited
                     description: 订单的套餐；订单更新后提供
                   status:
                     type: string
@@ -2223,12 +2218,7 @@ paths:
               - overall
               - domains
               - connections
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: start
           required: false
@@ -2304,12 +2294,7 @@ paths:
               - overall
               - domains
               - connections
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: start
           required: false
@@ -2361,12 +2346,7 @@ paths:
         - Residential Proxies
       summary: 子用户列表
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: offset
           required: false
@@ -2445,12 +2425,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       responses:
         '200':
           description: 成功的
@@ -2554,12 +2529,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2599,12 +2569,7 @@ paths:
         配额是在账户共享流量池之上的虚拟上限：分配配额不会从流量池扣除，只有子用户实际使用代理时才消耗流量。
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2702,12 +2667,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2780,12 +2740,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       requestBody:
         required: true
         content:
@@ -2857,12 +2812,7 @@ paths:
           required: true
           schema:
             type: string
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
       responses:
         '200':
           description: 成功的
@@ -2907,12 +2857,7 @@ paths:
         经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
         订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: min_count
           required: false
@@ -2971,12 +2916,7 @@ paths:
         经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
         订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: country_code
           required: true
@@ -3041,12 +2981,7 @@ paths:
         经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
         订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
       parameters:
-        - in: query
-          name: proxy_type
-          required: true
-          description: 代理类型：`standart`、`premium` 或 `unlimited`
-          schema:
-            type: string
+        - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: country_code
           required: true
@@ -3126,13 +3061,12 @@ paths:
         - in: query
           name: proxy_type
           required: true
-          description: 您订单的套餐（`standart`、`premium`、`unlimited`）；订单更新前仅限 `premium`
+          description: '订单套餐（`standart` 或 `premium`）。升级前仅支持 `premium`。'
           schema:
             type: string
             enum:
               - standart
               - premium
-              - unlimited
         - in: query
           name: country_code
           required: true
@@ -3363,7 +3297,7 @@ paths:
                   - count
                   - profiles
         '400':
-          description: '`Profiles exist only for traffic packages`（`unlimited`），或纯文本 400：没有 `proxy_type` 的有效订单'
+          description: '`Profiles exist only for traffic packages` 或提示所选套餐没有有效订单的消息'
           content:
             application/json:
               schema:
@@ -3430,6 +3364,9 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotUpdated'
+        '409':
+          description: |
+            若响应包含 `idempotency_state`，请检查同一 `Idempotency-Key` 对应的操作状态。若 `allowed_ips` 与同一端口上其他配置文件的地址范围重叠，请移除冲突的地址或子网，或新建配置文件。
         '500':
           $ref: '#/components/responses/ServerError'
         '502':

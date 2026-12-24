@@ -20,7 +20,9 @@ icon: crown
 | [Device OS 筛选](../p0f-spoofing.md) | 支持 |
 | 无限套餐           | 无                                   |
 | 计费方式           | 按 GB（按量付费）                     |
-| 定位              | 国家 / 地区 / 城市 / 运营商            |
+| 定位 | 国家或地区、省/州、城市、运营商和网络类型（`ISP type`）。选择运营商和网络类型时无需指定省/州和城市。 |
+| [会话模式](how-to-use-residential-proxies.md) | Sticky, Rotating, Static IP |
+| [速度筛选](how-to-use-residential-proxies.md) | Medium 至少 10 Mbps，High 至少 25 Mbps。`Fallback → Best` 允许使用较低的速度。 |
 | 价格              | **$3 / GB**                          |
 
 {% hint style="warning" %}

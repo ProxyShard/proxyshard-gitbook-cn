@@ -19,6 +19,7 @@ icon: house-signal
 | 最大连接数         | 35,000                         |
 | 每个订单最大速度     | 不限速                         |
 | [UDP 支持](../about-udp/) | 支持（美国除外；受[端口限制](../restrictions.md)） |
+| [速度筛选](how-to-use-residential-proxies.md) | Medium 至少 10 Mbps，High 至少 25 Mbps。`Fallback → Best` 允许使用较低的速度。 |
 | [Device OS 筛选](../p0f-spoofing.md) | 不支持 |
 | 计费方式           | 按 GB（按量付费）                |
 | 价格              | **$2 / GB**                    |

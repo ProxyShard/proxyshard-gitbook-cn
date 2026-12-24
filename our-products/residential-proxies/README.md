@@ -13,7 +13,7 @@ icon: house-signal
 {% endhint %}
 
 {% hint style="warning" %}
-IP 地址来自真实的家庭宽带。如果池中的设备退出流量共享网络，会话可能随时切换。如果您需要**静态 IP**，请参阅 [Datacenter](../datacenter-proxies.md) 或 [ISP 代理](../isp-proxies.md)。
+设备离线时，`Sticky` 会话可能切换到另一个 IP。Premium 的 `Static IP` 会保留原 IP 绑定，但连接可能暂时中断。如需在整个租期内使用同一地址，请参阅[数据中心代理](../datacenter-proxies.md)或 [ISP 代理](../isp-proxies.md)。
 {% endhint %}
 
 {% embed url="https://dashboard.shardx.com/en/residential-main" %}
@@ -29,6 +29,9 @@ IP 地址来自真实的家庭宽带。如果池中的设备退出流量共享�
 | 最大速度           | 不限速                               | 75 Mbps                                     | 不限速                            |
 | [UDP 支持](../about-udp/) | 支持（美国除外；受[端口限制](../restrictions.md)） | 支持（美国除外；受[端口限制](../restrictions.md)） | 支持（[部分城市及 macOS/iOS 设备除外](../restrictions.md)） |
 | [Device OS 筛选](../p0f-spoofing.md) | 不支持 | 不支持 | 支持 |
+| [Speed 与 Fallback](how-to-use-residential-proxies.md) | 支持 | 不支持 | 支持 |
+| [运营商与 ISP type](how-to-use-residential-proxies.md) | 不支持 | 不支持 | 支持 |
+| [会话模式](how-to-use-residential-proxies.md) | Sticky, Rotating | Sticky, Rotating | Sticky, Rotating, Static IP |
 | 无限套餐           | 无                                    | 有                                           | 无                                 |
 | 计费方式           | 按 GB（按量付费）                      | 日 / 周 / 半月 / 月                          | 按 GB（按量付费）                    |
 | 价格              | **$2 / GB**                          | **$30** / 天 · **$199** / 周 · **$399** / 半月 · **$699** / 月 | **$3 / GB** |
@@ -69,7 +72,7 @@ IP 地址来自真实的家庭宽带。如果池中的设备退出流量共享�
 
 ## 代理设置
 
-一般情况下，只需选择 `Country` 并点击 `Generate proxy`。需要更精确的定位或会话控制时，再配置其他参数。
+基本连接只需选择 `Country` 并点击 `Generate proxy`。有关运营商选择、会话模式、`Speed`、`Fallback` 和 `UDP` 开关，请参阅[会话与筛选条件](how-to-use-residential-proxies.md)。
 
 <figure>
   <picture>
@@ -81,16 +84,20 @@ IP 地址来自真实的家庭宽带。如果池中的设备退出流量共享�
 1. `Country` 用于选择国家。
 2. `Region` 用于选择国家内的地区。
 3. `City` 用于选择城市。
-4. `ISP` 按运营商筛选地址。该字段仅适用于 [Premium Residential](premium-residential.md)。
-5. `Session` 用于设置轮换方式。`Sticky` 在 `TTL` 范围内保持同一 IP，`Rotate` 则在每次请求时更换 IP。
+4. 在 [Premium Residential](premium-residential.md) 上，`ISP` 用于选择运营商，`ISP type` 用于选择网络类型。无需指定省/州和城市。
+5. 在 `Session` 中选择 `Sticky` 可在会话期间保持同一 IP，选择 `Rotating` 则每次新建连接时 IP 都可能变化。Premium 的 `Static IP` 在设备离线后仍保留原 IP 绑定。
 6. `Protocol` 用于选择 `HTTP` 或 `SOCKS5`。
 7. `Relay` 用于更换连接服务器。仅在出现连接问题时使用。
-8. `TTL` 设置 `Sticky` 会话的 IP 有效时间，最小值为 60 秒。
+8. `TTL` 设置会话时长。控制面板中的 `0` 表示 24 小时。可手动输入 60 至 86,400 秒。例如，30 分钟应填 `1800`。
 9. `Device OS` 按设备操作系统筛选 [Premium Residential](premium-residential.md) 地址池。
 10. `Amount` 设置每次生成的连接字符串数量。
-11. `Session mode` 控制 Premium Residential 会话。`Default(after 5sec)` 会在设备超过五秒未响应时切换会话。`Static` 会在 `TTL` 范围内等待同一设备重新上线。
+11. 在任意会话模式中开启 `UDP`，代理只会选择支持 UDP 的设备。关闭时不检查 UDP 支持情况。
 12. `Generate proxy` 根据所选参数生成连接字符串。
 13. `Proxy List` 显示已生成的连接字符串。可通过 `Format` 选择格式，并通过 `Copy all` 复制完整列表。
+
+在 Standard 和 Premium 中，将 `Speed` 设为 `Medium` 表示至少 10 Mbps，`High` 表示至少 25 Mbps。`Fallback` 默认为 `Best`。如果没有设备达到门槛，代理会选择最接近目标的可用速度。如果不能接受更低的速度，请选择 `Fallback → Off`。此时没有设备达标就会连接失败。
+
+如果没有速度要求，请保留 `Speed → Off`。此时 `Fallback` 不生效。
 
 `Presets` 用于保存可重复使用的设置组合。配置各字段后点击 `Save preset`，下次生成代理时即可直接选择已保存的预设。
 
@@ -99,14 +106,14 @@ IP 地址来自真实的家庭宽带。如果池中的设备退出流量共享�
 {% endhint %}
 
 {% hint style="warning" %}
-使用非默认 `Session mode` 时，如果所选设备离线，连接字符串可能不再响应。遇到这种情况，请通过 `Generate proxy` 生成新的连接字符串。
+在 `Static IP` 模式下，若设备离线，请在 `TTL` 内等待其重新上线。若可接受其他 IP，请新建会话。
 {% endhint %}
 
 {% hint style="danger" %}
-`Regenerate password` 会更改订单密码，并立即使之前生成的所有连接字符串失效。仅在身份验证信息可能泄露时使用。要按用户查看流量，请使用 `Users` 选项卡。
+`Regenerate password` 会更换订单密码。请在应用中同步更新。旧密码无法再用于新连接。[子用户](users.md)的密码保持不变。
 {% endhint %}
 
-`Proxy List` 是动态字段，不是存储空间。之前生成的连接字符串仍可继续使用，因为所选参数已写入 `Username`。如需保存设置，请使用 `Presets`。
+每次生成都会更新 `Proxy List` 的内容。只要凭据仍有效，以前复制的字符串就可以继续使用。
 
 ## 连接字符串格式
 
@@ -118,10 +125,15 @@ host:port:username:password
 
 * `host` 指定连接服务器，例如 `relay-eu.shardx.com`。
 * `port` 用于连接服务器，本身不会决定最终 IP。
-* `username` 包含定位参数和会话标识符 `sid`。
+* `username` 包含登录名和所选参数。Sticky 会话还包含会话 ID `sid`。
 * `password` 用于身份验证。
 
-完整的连接字符串可添加到浏览器、应用程序或其他客户端。具体步骤请参阅[设置指南](../../setup-guides/getting-started.md)。
+如需手动修改城市或会话时长，请查看[连接字符串示例](connection-string.md)。生成后即可添加到[浏览器或应用](../../setup-guides/getting-started.md)。
+
+## 配置文件与用户
+
+* [Profiles](profiles.md) 用于保存位置和会话模式、设置 IP 免密访问、限制流量以及获取更换 IP 的链接。
+* [Users](users.md) 用于为同事分配单独的用户名和密码、设置流量上限并查看用量。
 
 ## 统计信息
 
@@ -136,7 +148,7 @@ host:port:username:password
 2. 为 `Traffic Statistics` 图表选择时间范围。
 3. 单独为 `Requests Statistics` 表格选择时间范围。
 
-新数据可能会延迟 10-20 分钟显示。统计数据保留一个月。
+数据可能延迟 10 至 20 分钟显示，保留一个月。通过[统计 API](../../proxyshard-api/residential/statistics.md) 可查看各域名的用量、单个用户的统计数据和当前连接数。
 
 ## 适用于哪些任务
 
