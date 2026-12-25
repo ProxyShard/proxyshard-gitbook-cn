@@ -113,7 +113,7 @@ components:
   responses:
     BadRequest:
       description: |
-        请求无效；原因见 `message`。大多数校验返回 JSON（`ApiError`），少数返回纯文本（`Content-Type: text/plain`）：`Invalid proxy type`、`User don't have active order with this proxy type`、`Residential access is not set up for this account`（住宅代理端点），`Addon not available for this product`、`Invalid addons_json` 以及组件数量校验（组件端点、带组件的购买和计算），还有代理服务器在 `signature/set` 和 `del-np/set` 中返回的错误。
+        请求无效；原因见 `message`。大多数校验返回 JSON（`ApiError`），少数返回纯文本（`Content-Type: text/plain`）：`Invalid proxy type`、`User don't have active order with this proxy type`、`Residential access is not set up for this account`（住宅代理端点），`Addon not available for this product`、`Invalid addons_json` 以及组件数量校验（组件端点、带组件的购买和计算），还有代理服务器在 `signature/set`、`del-np/set` 和 `latency-mask/set` 中返回的错误。
       content:
         application/json:
           schema:
@@ -209,6 +209,9 @@ components:
           type: string
           nullable: true
           description: "p0f 分配给IP的签名，不设置时为空"
+        latency_mask:
+          type: boolean
+          description: "该 IP 是否已开启延迟伪装（见 `latency-mask/set`）"
       required:
         - ip
         - username
@@ -1248,12 +1251,72 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '500':
           $ref: '#/components/responses/ServerError'
+  /user/api/orders/{order_id}/latency-mask/set:
+    post:
+      tags:
+        - Datacenter & ISP Proxies
+      summary: "按 IP 设置延迟伪装"
+      description: "仅适用于数据中心和 ISP 代理。为订单中的一个或多个代理 IP 开启（`true`）或关闭（`false`）延迟伪装。开启后，网站测得的到代理的 TCP 往返时间与到最终客户端的往返时间一致，基于延迟的代理检测看不到差异。\n\n开启需要 `latency_mask_slots` 附加组件：每个开启伪装的代理占用一个槽位。订单没有槽位，或请求开启伪装的代理数超过槽位数时，返回 400。关闭始终允许。\n\n购买槽位时（随订单购买或之后通过附加组件端点购买），会自动为与槽位数相同数量的代理开启伪装。订单的槽位在 GET /user/api/orders/{order_id} 中以 `latency_mask_slots_*` 返回。续订时槽位减少，超出槽位数的代理（按 IP 排序）会被取消伪装。\n\n更改会在几秒内生效到代理服务器，并作用于新连接。当前值在 GET /user/api/proxies/active 中以 `latency_mask` 返回。不属于该订单的 IP 会被跳过，不计入 `updated`。"
+      parameters:
+        - in: path
+          name: order_id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - items
+              properties:
+                items:
+                  type: array
+                  description: "非空列表，每个 IP 最多出现一次。"
+                  items:
+                    type: object
+                    required:
+                      - ip
+                      - value
+                    properties:
+                      ip:
+                        type: string
+                      value:
+                        type: boolean
+                        description: "`true` 开启延迟伪装，`false` 关闭。"
+      responses:
+        '200':
+          description: "成功"
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  updated:
+                    type: integer
+                    description: "已更新的 IP 数量"
+        '400':
+          description: "校验错误（列表为空、IP 重复、槽位不足）或订单不是数据中心/ISP"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/ServerError'
   /user/api/orders/{order_id}/addons/calculate:
     get:
       tags:
         - Datacenter & ISP Proxies
       summary: "计算附加成本"
-      description: "返回为活动数据中心/ISP 订单购买给定附加组件的额外单位的价格预览。目前唯一支持的附加密钥是 `p0f_slots`；操作系统指纹签名槽。"
+      description: "返回为活动数据中心/ISP 订单购买给定附加组件的额外单位的价格预览。附加组件键：`p0f_slots` 为操作系统指纹签名槽，`latency_mask_slots` 为延迟伪装槽；每种都不超过订单中的代理数量。"
       parameters:
         - in: path
           name: order_id
@@ -1312,7 +1375,7 @@ paths:
         - Datacenter & ISP Proxies
       summary: "购买附加组件"
       description: |
-        立即从钱包扣款，并将指定数量的组件添加到订单。订单状态必须为 **active**。目前只有 `p0f_slots` 可用。
+        立即从钱包扣款，并将指定数量的组件添加到订单。订单状态必须为 **active**。可用的附加组件键：`p0f_slots` 和 `latency_mask_slots`。购买的 `latency_mask_slots` 会自动为与槽位数相同数量的代理开启伪装。
         请发送 `Idempotency-Key` 标头，确保重试安全（会扣款）。
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -1935,6 +1998,15 @@ paths:
                       p0f_slots_next:
                         type: integer
                         description: 下次续订后生效的槽位（不超过 renewal_quantity）
+                      latency_mask_slots_available:
+                        type: integer
+                        description: "有效的延迟伪装槽位（`latency_mask_slots` 附加组件）"
+                      latency_mask_slots_used:
+                        type: integer
+                        description: "已开启延迟伪装的代理占用的槽位"
+                      latency_mask_slots_next:
+                        type: integer
+                        description: "下次续订后的延迟伪装槽位（不超过 renewal_quantity）"
                       renewal_quantity:
                         type: integer
                         description: 下一周期的代理数量（如有代理标记了 del-np，则少于 quantity）
