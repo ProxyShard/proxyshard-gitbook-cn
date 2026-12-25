@@ -41,6 +41,7 @@
 ## 技术与功能 <a href="#technologies-and-capabilities" id="technologies-and-capabilities"></a>
 
 * [网络指纹伪装 (p0f)](our-products/p0f-spoofing.md)
+* [延迟伪装](our-products/latency-masking.md)
 * [关于 UDP 协议](our-products/about-udp/README.md)
   * [WebRTC 泄漏的工作原理](our-products/about-udp/how-webrtc-leak-works.md)
   * [在哪里检查 WebRTC 泄漏](our-products/about-udp/webrtc-leak-check-tools.md)
