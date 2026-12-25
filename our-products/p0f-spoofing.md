@@ -7,15 +7,9 @@ icon: fingerprint
 
 ## p0f 是什么以及它为何重要
 
-网络中的每台设备在 <mark style="color:$primary;">TCP/IP</mark> 层面都有自己的数字指纹，称为 <mark style="color:$primary;">**p0f**</mark> 指纹。它由网络协议栈参数构成，包括 MSS、TSval、TTL、TCP options、Window size 和 TOS 等。Windows、macOS、Linux、iOS 和 Android 的这些参数并不相同，反欺诈系统可以利用这种差异识别设备环境。
+网站可以根据 TCP/IP 参数推测建立连接的操作系统。这些参数包括 TTL、MSS、TCP 窗口大小和 TCP 选项，共同构成网络指纹。
 
-网站通常会进行以下检查：
-
-1. 网站会检查 <mark style="color:$primary;">**User-Agent**</mark>、<mark style="color:$primary;">**TLS 指纹**</mark>和其他客户端参数，以判断用户使用的操作系统。
-2. 同时，网站还会分析连接的<mark style="color:$primary;">**网络层**</mark>信息，也就是代理服务器随流量发送的 <mark style="color:$primary;">TCP/IP 指纹</mark>。
-3. 如果浏览器显示 Windows 11，而 TCP/IP 指纹却对应 <mark style="color:$primary;">Linux</mark>，反欺诈系统就可能发现两者不一致。
-
-**常见问题：** Datacenter 和 ISP 代理通常运行在 Linux 服务器上。如果不修改网络指纹，即使用户使用 Windows 或 macOS，TCP/IP 指纹仍可能显示为 Linux。反欺诈系统可能将这种不一致视为使用代理的迹象。
+使用代理时，由代理服务器与网站建立连接。例如，Windows 电脑上的浏览器可能在 `User-Agent` 中报告 Windows，而代理的网络指纹可能符合 Linux 的特征。
 
 ## ShardX 如何解决这个问题
 
@@ -74,24 +68,18 @@ ShardX 支持直接在控制面板中修改 p0f 指纹。选择目标操作系�
 更改 p0f 前，请关闭所有通过该代理建立的连接。旧连接仍会使用原来的指纹，并可能影响新设置生效。修改后请等待 2-3 分钟，再重新连接。
 {% endhint %}
 
-## 真实结果
+## 注册账号时的验证
 
-初步测试表明，p0f 伪装可以提高反欺诈检查的通过率。以下是一个已经验证的场景：
+我们与 [Vision Browser](../setup-guides/antidetect-browsers/vision-browser.md) 的开发者一起测试了注册流程。我们使用同一个浏览器配置文件，只更改了 p0f 设置。其中一次，平台要求扫描二维码。另一次，平台要求提供手机号码。
 
-{% hint style="success" %}
-**Google 账号：** 我们与 [Vision Browser](../setup-guides/antidetect-browsers/vision-browser.md) 开发者测试了在不修改浏览器指纹的情况下注册 Google 账号。使用全新配置文件且未启用 p0f 伪装时，系统会立即要求通过二维码验证。将 p0f 指纹设置为 Windows 10 或 Windows 11 后，二维码验证不再出现，Google 改为要求手机号验证。这表明浏览器环境与网络指纹之间的不一致已被消除。
-{% endhint %}
+即使手动注册，平台也可能要求额外验证。验证方式由平台决定。仅凭二维码或手机号码验证提示无法判断连接是否安全。
 
-注册 Google 账号时，如果浏览器环境与网络指纹不一致，桌面端通常会触发二维码验证。p0f 伪装可以让网络指纹与所选操作系统保持一致。
+## 配置示例
 
-## 推荐堆栈
+* [Vision Browser](../setup-guides/antidetect-browsers/vision-browser.md) 或免费的 [ShardBrowser](shardx-launcher.md)。两款浏览器都支持 UDP。
+* 启用了 p0f 的 [ShardX ISP 代理](isp-proxies.md)。
 
-为了获得最佳效果，我们建议使用：
-
-* [**Vision Browser**](../setup-guides/antidetect-browsers/vision-browser.md) 或免费的 [**ShardBrowser**](shardx-launcher.md)，均为支持 UDP 的反检测浏览器
-* **启用 p0f 伪装的 ShardX ISP 代理**
-
-在这种组合中，Vision Browser 或 ShardBrowser 负责浏览器指纹，p0f 负责网络层指纹，ISP 代理则提供住宅网络运营商的 IP 地址。
+浏览器向网站提供系统信息。p0f 设置会改变连接的网络指纹，ISP 代理则提供住宅网络运营商的 IP 地址。
 
 ## 支持情况
 

@@ -33,15 +33,13 @@ tags:
     description: |
       住宅代理 API 支持 Standard 和 Premium。请将 `proxy_type` 设为 `standart` 或 `premium`。若所选套餐没有有效订单，API 将返回 400 和错误消息。
 
-      **订单更新。** 新功能（配置文件、IP 轮换链接、经销商字符串格式、下文所述的代理字符串附加参数，以及本参考中标注的附加字段）在您订单的套餐更新后可用。更新不会破坏现有集成：路径、参数和字段保持不变且含义不变；只会新增字段。订单信息（`GET /user/api/proxies/profile`）显示订单是否已具备新功能：订单更新后会出现 `plan`，`features_new` 表示该订单是否已启用配置文件和经销商字符串格式。
-
       **订单信息与配置文件。** `GET /user/api/proxies/profile` 返回该套餐的订单信息：流量、代理密码和登录名，以及套餐参数（`features`）。配置文件（`/user/api/proxies/profiles`）是订单中保存的代理字符串设置，每个配置文件都有自己的登录名或 IP 端口。
 
-      **代理字符串（更新后）。** 主机和端口与您的订单相同（HTTP `8080`，SOCKS5 `1080`）。密码为订单信息（`GET /user/api/proxies/profile`）中的 `proxy_password`，或子用户的密码。用户名为您的登录名（`proxy_username`，或子用户的 `username`），后面可选地附加 `-key-value` 对，例如 `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`：
+      **代理连接字符串。** 请使用订单中的主机地址和端口（HTTP `8080`，SOCKS5 `1080`）。使用主账户连接时，请填写 `GET /user/api/proxies/profile` 返回的 `proxy_username` 和 `proxy_password`。使用子用户连接时，请填写该子用户的 `username` 和密码。您可以在用户名后追加 `-key-value` 格式的参数，例如 `mylogin-country-us-region-texas-city-dallas-sid-ab12cd34-ttl-1800`。
       * `country`（ISO 代码或 `any`）、`region`、`city`、`isp`、`asn`：来自位置端点（`/user/api/proxies/countries`、`regions`、`cities`、`isps`）的代码；值内部不能包含连字符；
       * `sid` 是 Sticky 会话 ID，格式为 `[A-Za-z0-9_]{1,64}`，区分大小写。省略 `sid` 时，每个新连接可能使用不同的 IP。
       * `ttl` 指定会话时长，范围为 60 至 86,400 秒。可用秒数（`-ttl-1800`）或 `XhYmZs` 格式（`-ttl-30m`）。控制面板中的 `TTL = 0` 表示 24 小时。
-      * 在 Premium 上，默认的 `-session_mode-1` 允许设备离线后切换 IP。`Static IP`（`-session_mode-2`）会保留原 IP 绑定。设备重新上线或会话结束前，连接可能不可用。
+      * 在 `Sticky` 模式下，控制面板生成的用户名包含 `sid`，不包含 `session_mode`。设备离线后，IP 可能会改变。使用 Premium 套餐的 `Static IP` 模式时，用户名同时包含 `sid` 和 `-session_mode-2`。如果设备离线，代理会在 `TTL` 到期前等待原设备重新上线。设备离线期间，无法通过该会话连接。
       * 在 Premium 上，`os` 可指定设备操作系统（`windows`、`macos`、`linux`、`android`、`ios`）。要使用移动运营商，请指定国家或地区并添加 `-type-mobile`。选择运营商或网络类型无需指定省/州和城市。
       * `-speed-medium` 的速度门槛为 10 Mbps，`-speed-high` 为 25 Mbps。Standard 和 Premium 的 Sticky 会话支持速度筛选。省略 `speed` 时，选择设备不考虑速度。
       * 若没有符合条件的设备达到门槛，`-fallback-best` 允许选择最接近的可用速度。控制面板默认为 `Best`。如要严格限制速度（`Fallback → Off`），请设置 `-speed-medium` 或 `-speed-high` 并省略 `-fallback-best`。此时没有设备达标就会连接失败。未设置 `speed` 时，`fallback` 不生效。
@@ -164,7 +162,7 @@ components:
             $ref: '#/components/schemas/ApiError'
     NotUpdated:
       description: |
-        订单更新后可用：该订单尚未具备配置文件和经销商字符串格式（订单信息 `GET /user/api/proxies/profile` 中的 `features_new` 为 false）。消息：`Profiles are available after the order update` / `Available after the order update`
+        如果订单无法使用此接口，请检查 `GET /user/api/proxies/profile` 返回的 `features_new`。服务器可能返回 `Profiles are available after the order update` 或 `Available after the order update`。
       content:
         application/json:
           schema:
@@ -568,7 +566,7 @@ components:
         * `domains`：`results` 为主机 `{hostname, data, requests}`，按 `data` 降序排列；没有 `count`；
         * `connections`：`results` 为当前打开的连接 `{user_id, package_id, server_ip, connections}`；没有时间段（`timezone`、`start`、`end`）。
 
-        订单更新后，时间区间和主机可能包含更多数值（例如 `completed`、`errors`），`connections` 的响应还会增加连接总数 `connections`。
+        每个时间段或主机的统计数据还可能包含 `completed`、`errors` 等指标。查询 `connections` 时，响应中的 `connections` 字段还会给出连接总数。
       properties:
         count:
           type: integer
@@ -654,7 +652,7 @@ components:
     PlaceDevices:
       type: object
       description: |
-        位置的设备数量。向经销商账户显示（订单更新后适用于任何套餐；向所有人开放后将向所有账户显示）；其他情况下以及上级位置中不包含此字段。
+        该地区的设备数量。经销商使用任一套餐均可查看此字段。API 不会为上级地区返回此字段。
       properties:
         devices:
           type: integer
@@ -774,7 +772,7 @@ components:
                 - resi
                 - mobile
                 - both
-              description: ISP 类型，订单更新后提供（`mobile` 和 `both` 会被 `-type-mobile` 选中）
+              description: "运营商类型。使用 `-type-mobile` 可筛选出类型为 `mobile` 或 `both` 的运营商。"
             country:
               $ref: '#/components/schemas/PlaceRef'
             region:
@@ -807,7 +805,7 @@ components:
       type: object
       nullable: true
       description: |
-        订单升级后，`GET /user/api/proxies/profile` 在 `features` 中返回套餐支持的功能。连接参数在用户名或配置文件中设置。用户名中不支持的参数会被忽略，保存配置文件时则返回 `<name>_off`。Sticky、轮换、国家或地区、省/州、城市和 `-udp` 始终可用。`null` 表示套餐信息暂时未知。
+        `GET /user/api/proxies/profile` 响应中的 `features` 字段列出套餐支持的功能。请在用户名或配置文件中设置连接参数。如果套餐不支持某个参数，代理会忽略用户名中的该参数。若将该参数写入配置文件，API 会在保存时返回 `<name>_off` 错误。Sticky 会话、IP 轮换、国家或地区、省/州和城市筛选以及 `-udp` 参数始终可用。`null` 表示暂时无法获取套餐信息。
       properties:
         speed:
           type: boolean
@@ -825,7 +823,7 @@ components:
     Profile:
       type: object
       description: |
-        订单的配置文件（`standart` 和 `premium` 套餐，订单更新后）：保存的代理字符串参数，带有独立的登录名或独立的 IP 端口，以及可选的独立流量限额。配置文件的流量从订单中扣除（如果配置文件设有限额，也同时计入该限额）。
+        配置文件用于保存 Standard（`standart`）或 Premium（`premium`）订单的连接设置。您可以使用配置文件的用户名连接，也可以通过专用端口进行 IP 认证。每个配置文件都使用订单流量，可单独设置流量上限。
       properties:
         profile:
           type: string
@@ -1012,7 +1010,7 @@ components:
     LoginFormat:
       type: object
       description: |
-        经销商的代理字符串格式（订单更新后）。适用于经销商及其所有子用户；字符串始终以登录名开头。
+        代理连接字符串的格式适用于经销商及其所有子用户。字符串始终以用户名开头。
       properties:
         success:
           type: boolean
@@ -1218,7 +1216,7 @@ paths:
                         type: string
                       signature:
                         type: string
-                        description: "要欺骗的操作系统标识符。"
+                        description: "操作系统标识符。代理根据指定的操作系统调整网络指纹。"
                         enum:
                           - ios
                           - macos
@@ -2197,7 +2195,7 @@ paths:
         - Residential Proxies
       summary: 订单信息：流量、凭据和套餐参数
       description: |
-        套餐 `proxy_type` 的订单信息：账户所有者自己的总流量和剩余流量（而非子用户的）、代理字符串的凭据，以及订单更新后的套餐参数。这不是配置文件：已保存的配置文件由 `GET /user/api/proxies/profiles` 列出。`features_new` 表示订单是否已具备配置文件和经销商字符串格式。`plan`、`status`、`expires` 和 `features` 在订单更新后添加。
+        返回所选 `proxy_type` 的订单详情，包括套餐、订单状态、到期时间、连接设置以及账户所有者的总流量和剩余流量。要查看已保存的配置文件，请使用 `GET /user/api/proxies/profiles`。
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:
@@ -2234,16 +2232,16 @@ paths:
                     enum:
                       - standart
                       - premium
-                    description: 订单的套餐；订单更新后提供
+                    description: "订单套餐"
                   status:
                     type: string
                     nullable: true
-                    description: 订单状态（`active`、…）；订单更新后提供
+                    description: "订单状态，例如 `active`"
                   expires:
                     type: string
                     format: date-time
                     nullable: true
-                    description: 订单结束时间；`null`：无结束日期；订单更新后提供
+                    description: "订单到期时间。`null` 表示没有到期日期。"
                   features:
                     $ref: '#/components/schemas/PackageFeatures'
                 required:
@@ -2276,7 +2274,11 @@ paths:
 
         默认只统计账户自身的流量。传入 `include_sub_users=true` 可加上该账户的所有子用户。
 
-        订单更新后，时间段按整天计算（UTC；接受 `timezone` 但会忽略）：`start` 和 `end` 接受相同的格式，日期时间会截断到当天，`end` 恰好为 `00:00` 时不包括当天；不带 `end` 时截至今天，不带 `start` 时为截至 `end` 的 7 天。`requests` 仅适用于不超过 31 天的时间段：更长的 `overall` 时间段返回按天统计的流量，且 `requests: 0`；`domains` 接受最长 31 天的时间段。`limit`（1–1024）和 `offset` 用于 `overall` 和 `domains` 的分页：不带 `limit` 时，`overall` 返回整个时间段，`domains` 最多返回 1024 个主机。
+        API 按 UTC 自然日统计。可以传入 `timezone`，但该参数不会影响结果。`start` 和 `end` 支持相同的格式。通常只取日期部分。如果 `end` 的时间恰好为 `00:00`，则不计入当天。省略 `end` 时，统计截至今天。省略 `start` 时，统计截至 `end` 的 7 天。
+
+        仅当统计周期不超过 31 天时，才会返回实际请求数（`requests`）。超过 31 天时，`overall` 仍按天返回流量，但会显示 `requests: 0`。`domains` 最多支持查询 31 天。
+
+        使用 `limit`（1–1024）和 `offset` 对 `overall` 和 `domains` 的结果分页。省略 `limit` 时，`overall` 返回整个统计周期的数据，`domains` 最多返回 1024 个主机名。
 
         `next` 和 `previous` 是相邻页面的链接（首尾两端为 `null`）。
       parameters:
@@ -2459,10 +2461,10 @@ paths:
                           type: string
                         username:
                           type: string
-                          description: 子用户的登录名，即其代理字符串的开头部分；订单更新后提供
+                          description: "子用户的用户名。该子用户的代理连接字符串以此值开头。"
                         is_active:
                           type: boolean
-                          description: 子用户已启用；订单更新后提供
+                          description: "子用户是否已启用"
                         proxy_password:
                           type: string
                         data:
@@ -2520,10 +2522,10 @@ paths:
                           type: string
                         username:
                           type: string
-                          description: 子用户的登录名，即其代理字符串的开头部分；订单更新后提供
+                          description: "子用户的用户名。该子用户的代理连接字符串以此值开头。"
                         is_active:
                           type: boolean
-                          description: 子用户已启用；订单更新后提供
+                          description: "子用户是否已启用"
                         proxy_password:
                           type: string
                         data:
@@ -2685,10 +2687,10 @@ paths:
                           type: string
                         username:
                           type: string
-                          description: 子用户的登录名，即其代理字符串的开头部分；订单更新后提供
+                          description: "子用户的用户名。该子用户的代理连接字符串以此值开头。"
                         is_active:
                           type: boolean
-                          description: 子用户已启用；订单更新后提供
+                          description: "子用户是否已启用"
                         proxy_password:
                           type: string
                         data:
@@ -2926,28 +2928,28 @@ paths:
       summary: 国家列表
       description: |
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
-        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
-        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
+        经销商可在每条记录的 `devices` 字段中查看可用设备数（参见 `PlaceDevices`），并通过 `min_count` 和 `max_count` 按设备数量筛选。使用 `type` 可选择移动运营商或家庭宽带运营商。
+        默认情况下，列表不包含当前没有可用设备的地区。经销商可以传入 `min_count=0` 获取所有地区。
       parameters:
         - $ref: '#/components/parameters/ProxyType'
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）大于或等于该值的记录。只能输入数字。设为 `0` 时返回全部记录，包括没有可用设备的地区。其他账户使用此参数时，API 返回 HTTP 403。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）小于或等于该值的记录。此值不得小于 `min_count`。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          description: "使用 `mobile` 筛选提供移动网络服务的地区（运营商类型为 `mobile` 或 `both`），使用 `resi` 筛选提供家庭宽带服务的地区。"
           schema:
             type: string
             enum:
@@ -2985,8 +2987,8 @@ paths:
       summary: 地区列表
       description: |
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
-        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
-        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
+        经销商可在每条记录的 `devices` 字段中查看可用设备数（参见 `PlaceDevices`），并通过 `min_count` 和 `max_count` 按设备数量筛选。使用 `type` 可选择移动运营商或家庭宽带运营商。
+        默认情况下，列表不包含当前没有可用设备的地区。经销商可以传入 `min_count=0` 获取所有地区。
       parameters:
         - $ref: '#/components/parameters/ProxyType'
         - in: query
@@ -2998,21 +3000,21 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）大于或等于该值的记录。只能输入数字。设为 `0` 时返回全部记录，包括没有可用设备的地区。其他账户使用此参数时，API 返回 HTTP 403。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）小于或等于该值的记录。此值不得小于 `min_count`。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          description: "使用 `mobile` 筛选提供移动网络服务的地区（运营商类型为 `mobile` 或 `both`），使用 `resi` 筛选提供家庭宽带服务的地区。"
           schema:
             type: string
             enum:
@@ -3050,8 +3052,8 @@ paths:
       summary: 城市列表
       description: |
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
-        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
-        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
+        经销商可在每条记录的 `devices` 字段中查看可用设备数（参见 `PlaceDevices`），并通过 `min_count` 和 `max_count` 按设备数量筛选。使用 `type` 可选择移动运营商或家庭宽带运营商。
+        默认情况下，列表不包含当前没有可用设备的地区。经销商可以传入 `min_count=0` 获取所有地区。
       parameters:
         - $ref: '#/components/parameters/ProxyType'
         - in: query
@@ -3069,21 +3071,21 @@ paths:
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）大于或等于该值的记录。只能输入数字。设为 `0` 时返回全部记录，包括没有可用设备的地区。其他账户使用此参数时，API 返回 HTTP 403。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）小于或等于该值的记录。此值不得小于 `min_count`。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          description: "使用 `mobile` 筛选提供移动网络服务的地区（运营商类型为 `mobile` 或 `both`），使用 `resi` 筛选提供家庭宽带服务的地区。"
           schema:
             type: string
             enum:
@@ -3125,15 +3127,15 @@ paths:
         * 某个地区的 ISP：加上 `region_code`；
         * 某个城市的 ISP：同时加上 `city_code` 和 `region_code`。城市代码仅在所属地区内唯一（同一代码可能对应一个国家中多个地区的城市），因此城市总是与其地区一起指定。
 
-        订单更新前，仅为 `premium` 套餐提供 ISP，且必须同时给出 `country_code`、`region_code` 和 `city_code`；更新后，适用于所有套餐，并可在上述三个级别中的任一级别查询。某个城市可能没有列出 ISP：`results` 为空且 `count: 0` 是正常响应。
+        两种套餐均可按国家或地区、省/州或城市查询 ISP。如果某个城市没有可用的运营商，接口会返回空的 `results` 数组和 `count: 0`。
         完整列表在一次响应中返回：没有分页。分页参数（`page`、`page_size`、`limit`、`offset`）为兼容而接受，但会被忽略。
-        经销商账户会获得每个条目的设备数量（`devices`，见 `PlaceDevices`），并可通过 `min_count` / `max_count` 按其筛选。订单更新后，条目可能包含更多字段，`type` 可将列表限定为移动或住宅 ISP。
-        订单更新后，列表不包含当前没有可用设备的位置；经销商可以传入 `min_count=0` 获取全部位置。
+        经销商可在每条记录的 `devices` 字段中查看可用设备数（参见 `PlaceDevices`），并通过 `min_count` 和 `max_count` 按设备数量筛选。使用 `type` 可选择移动运营商或家庭宽带运营商。
+        默认情况下，列表不包含当前没有可用设备的地区。经销商可以传入 `min_count=0` 获取所有地区。
       parameters:
         - in: query
           name: proxy_type
           required: true
-          description: '订单套餐（`standart` 或 `premium`）。升级前仅支持 `premium`。'
+          description: '订单套餐（`standart` 或 `premium`）。'
           schema:
             type: string
             enum:
@@ -3148,33 +3150,33 @@ paths:
         - in: query
           name: region_code
           required: false
-          description: 地区代码（州/省代码）：查询该地区的 ISP；与 `city_code` 一起使用时必填。订单更新前始终必填
+          description: "地区代码（州或省），用于按地区筛选运营商。指定 `city_code` 时必须提供此参数。"
           schema:
             type: string
         - in: query
           name: city_code
           required: false
-          description: 来自 `GET /user/api/proxies/cities` 的城市代码：查询该城市的 ISP；需要同时提供 `region_code`（城市代码仅在地区内唯一）。订单更新前始终必填
+          description: "由 `GET /user/api/proxies/cities` 返回的城市代码，用于按城市筛选运营商。城市代码仅在所属地区内唯一，因此必须同时提供 `region_code`。"
           schema:
             type: string
         - in: query
           name: min_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不少于此值的条目（含该值）。只能是数字。`0` 返回全部条目，包括没有可用设备的位置。其他账户会收到 403；订单更新前仅适用于 `premium` 套餐（否则返回 400）。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）大于或等于该值的记录。只能输入数字。设为 `0` 时返回全部记录，包括没有可用设备的地区。其他账户使用此参数时，API 返回 HTTP 403。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: max_count
           required: false
-          description: 仅限经销商账户。保留可用设备数（`devices`）不多于此值的条目（含该值）。不得小于 `min_count`。
+          description: "仅限经销商使用。只返回可用设备数（`devices`）小于或等于该值的记录。此值不得小于 `min_count`。"
           schema:
             type: integer
             minimum: 0
         - in: query
           name: type
           required: false
-          description: '`mobile`：有移动 ISP 的位置（类型为 `mobile` 或 `both` 的 ISP）；`resi`：住宅。订单更新后可用（在此之前返回 400）。'
+          description: "使用 `mobile` 筛选提供移动网络服务的地区（运营商类型为 `mobile` 或 `both`），使用 `resi` 筛选提供家庭宽带服务的地区。"
           schema:
             type: string
             enum:
@@ -3260,7 +3262,7 @@ paths:
         - Residential Proxies
       summary: 经销商代理字符串格式
       description: |
-        经销商账户的代理字符串格式（订单更新后）：分隔符、键名，以及是否仍接受 `plan-…` 和标准字符串。适用于经销商及其所有子用户。如果不是经销商账户，或订单尚未具备字符串格式（`features_new` 为 false），则返回 `{"success": true, "available": false}`。
+        返回经销商自定义代理连接字符串的分隔符和参数名，并说明是否仍接受以 `plan-…` 开头的字符串和标准格式的字符串。这些设置适用于经销商及其所有子用户。如果账户不是经销商账户，或订单不支持自定义格式（`features_new` 为 `false`），API 将返回 `{"success": true, "available": false}`。
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:
@@ -3345,7 +3347,7 @@ paths:
         - Residential Proxies
       summary: 列出配置文件
       description: |
-        您订单的配置文件（`standart` 和 `premium`，订单更新后：即订单信息 `GET /user/api/proxies/profile` 中 `features_new` 为 true 时）。配置文件以独立的登录名（`rp_…`，使用订单密码）或在 IP 端口上为列出的客户端地址保存代理字符串参数，并可设置独立的流量限额。
+        返回您的 Standard（`standart`）或 Premium（`premium`）订单下的配置文件列表。连接时可使用配置文件的用户名 `rp_…` 和订单密码，也可以通过配置文件的专用端口进行 IP 认证。每个配置文件均可单独设置流量上限。
       parameters:
         - $ref: '#/components/parameters/ProxyType'
       responses:

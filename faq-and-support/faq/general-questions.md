@@ -30,10 +30,10 @@ icon: circle-question
 
 ## 2. 哪些产品支持 UDP？
 
-Datacenter、ISP、Mobile、Standard Residential、Unlimited Residential 和 Premium Residential 均支持 UDP，但存在以下限制：
+数据中心代理、ISP 代理、移动代理和三种住宅代理套餐均支持 UDP。
 
-* **Standard Residential** 和 **Unlimited Residential** 在<mark style="color:purple;">**美国**</mark> :flag\_us: 位置完全不支持 UDP。在其他位置，目前仅允许将 UDP 流量发送到目标端口 `8443`、`8080`、`3478` 和 `19302`。
-* **Premium Residential** 支持 UDP，但部分城市和部分 macOS/iOS 设备除外。Standard 和 Unlimited 的端口限制不适用于 Premium。
+* **Standard Residential** 和 **Unlimited Residential** 在所有地区均支持 UDP，目前仅允许访问目标端口 `8443`、`8080`、`3478` 和 `19302`。
+* **Premium Residential** 不受上述端口限制，但部分城市暂不支持 UDP。macOS 和 iOS 设备支持 UDP。我们仍在更新部分设备，更新期间个别会话可能无法使用 UDP。
 
 当前例外情况请参阅[关于 UDP 协议](../../our-products/about-udp/)和[限制](../../our-products/restrictions.md)页面。
 
@@ -58,15 +58,13 @@ Datacenter、ISP、Mobile、Standard Residential、Unlimited Residential 和 Pre
 
 ***
 
-## 5. 哪些产品是独享的（一个订单 = 一个用户）？
+## 5. 其他客户也能使用我的代理 IP 吗？
 
-无共享、独享出售的产品：
+[数据中心代理](../../our-products/datacenter-proxies.md)和 [ISP 代理](../../our-products/isp-proxies.md)的每个 IP 仅分配给一位客户。
 
-* <mark style="color:purple;">**Datacenter**</mark> 代理 - 一个 IP 对应一个用户
-* <mark style="color:purple;">**ISP**</mark> 代理 - 一个 IP 对应一个用户
-* <mark style="color:purple;">**Mobile**</mark> 代理 - 一个端口（一张 SIM 卡）对应一个用户
+使用[移动代理](../../our-products/mobile-proxies.md)时，您独享一个端口和一张 SIM 卡。运营商可能会更换 IP。
 
-住宅代理通过共享地址池工作，并非独享。
+[住宅代理](../../our-products/residential-proxies/README.md)使用共享 IP 池。
 
 ***
 

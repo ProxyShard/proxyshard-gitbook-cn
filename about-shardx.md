@@ -5,7 +5,23 @@ icon: question
 
 # 什么是 ShardX
 
-<mark style="color:purple;">**ShardX**</mark>（原 ProxyShard）提供住宅、数据中心、ISP 和移动代理，并配套浏览器操作、检测与自动化工具。数据中心和 ISP 地址只分配给一个客户，不与其他用户共享。UDP、p0f 修改及其他功能的可用性取决于具体产品和地区。
+<mark style="color:purple;">**ShardX**</mark> 提供住宅代理、数据中心代理、ISP 代理和移动代理，以及浏览器操作、测试和自动化工具。数据中心代理和 ISP 代理的每个 IP 地址均由一位客户独享。
+
+## 如何选择适合您需求的代理？
+
+如果每天都要登录同一个账号，使用固定 IP 通常更方便。如果想了解不同城市的用户会看到什么内容，可以选择住宅代理。
+
+| 使用场景 | 推荐的 ShardX 代理 |
+| --- | --- |
+| 在办公室和家中办公 | 选择[数据中心代理](our-products/datacenter-proxies.md)或 [ISP 代理](our-products/isp-proxies.md)。只需将一个 IP 加入 CRM 或企业门户的白名单，即可在两地使用同一 IP 访问。 |
+| 管理社交媒体和广告账号 | 管理主页和广告活动时，可使用固定 IP 的 ISP 代理。要检查不同城市的用户点击广告链接后会进入哪个页面，请选择 [Standard Residential](our-products/residential-proxies/standard-residential.md)。 |
+| 在线游戏 | 选择支持 UDP 的数据中心代理或 ISP 代理。请确认游戏客户端能否通过 SOCKS5 传输游戏流量，并测试到目标游戏服务器的延迟。 |
+| 使用订阅服务 | 如果需要从同一 IP 登录，可选择 ISP 代理或数据中心代理。要查看您的服务在不同地区显示的订阅价格和币种，请选择 Standard Residential。 |
+| 加密货币交易所和 API 访问 | 如果交易所允许使用代理，且 API 密钥需要绑定 IP，可选择数据中心代理或 ISP 代理。续订原订单后，IP 地址保持不变。 |
+| 网店和电商平台 | 使用 Standard Residential 可以比较不同城市的商品价格和库存。如果需要定期检查大量商品，可将流量费用与同期的 [Unlimited](our-products/residential-proxies/unlimited-residential-proxy.md) 套餐价格进行比较。 |
+| 排查特定运营商网络中的问题 | 在 [Premium Residential](our-products/residential-proxies/premium-residential.md) 中选择客户所在的城市和运营商。然后在同一城市换一家运营商再测一次。 |
+
+购买前请查看目标平台的规则和 [ShardX 的使用限制](our-products/restrictions.md)。
 
 <figure>
   <picture>

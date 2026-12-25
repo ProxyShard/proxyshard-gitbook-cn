@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="728" viewBox="0 0 1000 728" role="img" aria-labelledby="title description" font-family="Inter Tight, Inter, Helvetica Neue, Arial, sans-serif" text-anchor="middle">
+  <title id="title">Latency masking on ShardX proxies</title>
+  <desc id="description">The route is the same in both examples. With masking off, the proxy acknowledges data over TCP in 20 ms and the browser replies to HTTP/2 PING in 100 ms. With masking on, both take 100 ms.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#343FBB"/>
+      <stop offset="0.5" stop-color="#2F3172"/>
+      <stop offset="1" stop-color="#111119"/>
+    </linearGradient>
+    <marker id="flow" markerWidth="5" markerHeight="5" refX="4" refY="2.5" orient="auto"><path d="M0 0 L5 2.5 0 5Z" fill="#8189C5"/></marker>
+    <g id="laptop" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+      <rect x="-25" y="-18" width="50" height="33" rx="4"/>
+      <path d="M-30 22 H30"/>
+    </g>
+    <g id="proxy" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+      <rect x="-16" y="-13" width="32" height="10" rx="2.2"/>
+      <rect x="-16" y="3" width="32" height="10" rx="2.2"/>
+      <circle cx="-10" cy="-8" r="1" fill="currentColor"/><circle cx="-10" cy="8" r="1" fill="currentColor"/>
+      <path d="M-3 -8 H10 M-3 8 H10"/>
+    </g>
+    <g id="globe" fill="none" stroke="currentColor" stroke-width="2.2">
+      <circle r="21"/><ellipse rx="10" ry="21"/><path d="M-21 0 H21"/>
+    </g>
+  </defs>
+  <rect width="1000" height="728" fill="url(#background)"/>
+    <text x="500" y="51" font-size="34" fill="#F5F6FF" font-weight="700" >Latency measured by the website</text>
+    <text x="500" y="85" font-size="19" fill="#E1E4FF" font-weight="500" >A browser in Europe connects to a US website through the same US proxy in both cases</text>
+  <g transform="translate(22 116)">
+    <rect x="0" y="0" width="460" height="570" rx="19" fill="#181922" stroke="#393C50" stroke-width="1.4"/>
+    <text x="230" y="44" font-size="19" fill="#ff6572" font-weight="700" letter-spacing="1.1">1 · MASKING OFF</text>
+    <use href="#laptop" x="230" y="99" color="#F5F6FF"/>
+    <text x="230" y="149" font-size="21" fill="#F5F6FF" font-weight="650" >Browser</text>
+    <text x="230" y="173" font-size="17" fill="#C0C5E5" font-weight="500" >Europe</text>
+    <path d="M230 183 V227 M230 335 V390" fill="none" stroke="#8189C5" stroke-width="2.4" marker-end="url(#flow)"/>
+    <rect x="111" y="239" width="238" height="84" rx="12" fill="#22232F" stroke="#393C50" stroke-width="1.4"/>
+    <use href="#proxy" x="145" y="281" color="#F5F6FF"/>
+    <text x="185" y="278" font-size="21" fill="#F5F6FF" font-weight="650" text-anchor="start">Proxy</text>
+    <text x="185" y="302" font-size="17" fill="#C0C5E5" font-weight="500" text-anchor="start">US</text>
+    <use href="#globe" x="230" y="423" color="#F5F6FF"/>
+    <text x="230" y="472" font-size="19" fill="#F5F6FF" font-weight="600" >Website in the US</text>
+    <g stroke="#8189C5" fill="none" stroke-width="2.3" stroke-linecap="round">
+      <path d="M190 99 H64 Q47 99 47 116 V406 Q47 423 64 423 H197"/>
+      <path d="M183 93 L190 99 183 105 M190 417 L197 423 190 429"/>
+    </g>
+    <rect x="6" y="158" width="92" height="76" rx="6" fill="#181922" stroke="none" stroke-width="1.4"/>
+    <text x="52" y="184" font-size="17" fill="#C0C5E5" font-weight="600" >HTTP/2</text>
+    <text x="52" y="204" font-size="16" fill="#C0C5E5" font-weight="600" >PING</text>
+    <text x="52" y="228" font-size="20" fill="#F5F6FF" font-weight="700" >100 ms</text>
+    <g stroke="#ff6572" fill="none" stroke-width="2.5" stroke-linecap="round">
+      <path d="M358 281 H396 Q413 281 413 298 V406 Q413 423 396 423 H263"/>
+      <path d="M365 275 L358 281 365 287 M270 417 L263 423 270 429"/>
+    </g>
+    <rect x="365" y="320" width="91" height="61" rx="6" fill="#181922" stroke="none" stroke-width="1.4"/>
+    <text x="410" y="344" font-size="17" fill="#C0C5E5" font-weight="600" >TCP</text>
+    <text x="410" y="371" font-size="21" fill="#ff6572" font-weight="700" >20 ms</text>
+    <rect x="28" y="496" width="404" height="54" rx="11" fill="#22232F" stroke="#ff6572" stroke-width="1.7"/>
+    <text x="230" y="530" font-size="22" fill="#ff6572" font-weight="700" >80 ms difference</text>
+  </g>
+  <g transform="translate(518 116)">
+    <rect x="0" y="0" width="460" height="570" rx="19" fill="#181922" stroke="#393C50" stroke-width="1.4"/>
+    <text x="230" y="44" font-size="19" fill="#37d984" font-weight="700" letter-spacing="1.1">2 · MASKING ON</text>
+    <use href="#laptop" x="230" y="99" color="#F5F6FF"/>
+    <text x="230" y="149" font-size="21" fill="#F5F6FF" font-weight="650" >Browser</text>
+    <text x="230" y="173" font-size="17" fill="#C0C5E5" font-weight="500" >Europe</text>
+    <path d="M230 183 V227 M230 335 V390" fill="none" stroke="#8189C5" stroke-width="2.4" marker-end="url(#flow)"/>
+    <rect x="111" y="239" width="238" height="84" rx="12" fill="#22232F" stroke="#393C50" stroke-width="1.4"/>
+    <use href="#proxy" x="145" y="281" color="#F5F6FF"/>
+    <text x="185" y="278" font-size="21" fill="#F5F6FF" font-weight="650" text-anchor="start">Proxy</text>
+    <text x="185" y="302" font-size="17" fill="#C0C5E5" font-weight="500" text-anchor="start">US</text>
+    <use href="#globe" x="230" y="423" color="#F5F6FF"/>
+    <text x="230" y="472" font-size="19" fill="#F5F6FF" font-weight="600" >Website in the US</text>
+    <g stroke="#8189C5" fill="none" stroke-width="2.3" stroke-linecap="round">
+      <path d="M190 99 H64 Q47 99 47 116 V406 Q47 423 64 423 H197"/>
+      <path d="M183 93 L190 99 183 105 M190 417 L197 423 190 429"/>
+    </g>
+    <rect x="6" y="158" width="92" height="76" rx="6" fill="#181922" stroke="none" stroke-width="1.4"/>
+    <text x="52" y="184" font-size="17" fill="#C0C5E5" font-weight="600" >HTTP/2</text>
+    <text x="52" y="204" font-size="16" fill="#C0C5E5" font-weight="600" >PING</text>
+    <text x="52" y="228" font-size="20" fill="#F5F6FF" font-weight="700" >100 ms</text>
+    <g stroke="#37d984" fill="none" stroke-width="2.5" stroke-linecap="round">
+      <path d="M358 281 H396 Q413 281 413 298 V406 Q413 423 396 423 H263"/>
+      <path d="M365 275 L358 281 365 287 M270 417 L263 423 270 429"/>
+    </g>
+    <rect x="365" y="320" width="91" height="61" rx="6" fill="#181922" stroke="none" stroke-width="1.4"/>
+    <text x="410" y="344" font-size="17" fill="#C0C5E5" font-weight="600" >TCP</text>
+    <text x="410" y="371" font-size="21" fill="#37d984" font-weight="700" >100 ms</text>
+    <rect x="28" y="496" width="404" height="54" rx="11" fill="#22232F" stroke="#37d984" stroke-width="1.7"/>
+    <text x="230" y="530" font-size="22" fill="#37d984" font-weight="700" >Matching response times</text>
+  </g>
+  <path d="M22 708 H978" stroke="#393C50" stroke-width="1.2"/>
+</svg>

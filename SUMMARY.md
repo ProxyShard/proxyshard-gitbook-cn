@@ -6,7 +6,7 @@
 
 ## 产品 <a href="#our-products" id="our-products"></a>
 
-* [住宅代理](our-products/residential-proxies/README.md)
+* [🏠 住宅代理](our-products/residential-proxies/README.md)
   * [Standard Residential](our-products/residential-proxies/standard-residential.md)
   * [Premium Residential](our-products/residential-proxies/premium-residential.md)
   * [Unlimited Residential](our-products/residential-proxies/unlimited-residential-proxy.md)
@@ -42,10 +42,11 @@
 
 * [网络指纹伪装 (p0f)](our-products/p0f-spoofing.md)
 * [延迟伪装](our-products/latency-masking.md)
-* [关于 UDP 协议](our-products/about-udp/README.md)
+* [Unbound UDP](our-products/unbound-udp.md)
+* [🌐 关于 UDP 协议](our-products/about-udp/README.md)
   * [WebRTC 泄漏的工作原理](our-products/about-udp/how-webrtc-leak-works.md)
   * [在哪里检查 WebRTC 泄漏](our-products/about-udp/webrtc-leak-check-tools.md)
-  * [为什么禁用 WebRTC 不能避免被识别](our-products/about-udp/why-blocking-webrtc-doesnt-help.md)
+  * [禁用 WebRTC 有什么影响](our-products/about-udp/why-blocking-webrtc-doesnt-help.md)
   * [安装 Tampermonkey 和 WebRTC 调试脚本](our-products/about-udp/tampermonkey-webrtc-debug.md)
   * [我们的实测结果](our-products/about-udp/field-test-results.md)
   * [启用 WebRTC 的软件方案](our-products/about-udp/webrtc-software-solutions.md)
@@ -74,7 +75,6 @@
   * [移动代理](faq-and-support/faq/mobile-proxies.md)
   * [如何检查代理是否可用](faq-and-support/faq/how-to-check-proxy.md)
   * [代理无法使用](faq-and-support/faq/proxy-not-working.md)
-  * [代理位置不正确](faq-and-support/faq/wrong-proxy-location.md)
 
 ## 使用指南 <a href="#usage-instructions" id="usage-instructions"></a>
 
@@ -137,12 +137,6 @@
 ## API 与集成 <a href="#api-and-integrations" id="api-and-integrations"></a>
 
 * [开始使用](proxyshard-api/getting-started.md)
-* [通过 API 使用住宅代理](proxyshard-api/residential/README.md)
-  * [配置文件与 IP 轮换](proxyshard-api/residential/profiles.md)
-  * [用户与访问权限](proxyshard-api/residential/users.md)
-  * [统计数据](proxyshard-api/residential/statistics.md)
-  * [经销商设置](proxyshard-api/residential/resellers.md)
-  * [错误与重试](proxyshard-api/residential/errors.md)
 
 ## ShardX API <a href="#shardx-api" id="shardx-api"></a>
 

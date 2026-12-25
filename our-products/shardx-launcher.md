@@ -137,7 +137,7 @@ socks5://user:pass@host:port
   <figcaption>点击 Test all，然后点击 Add 1 proxy</figcaption>
 </figure>
 
-带有 <mark style="color:purple;">**UDP**</mark> 标记的代理支持 <mark style="color:purple;">SOCKS5 UDP</mark>，因此也支持 <mark style="color:purple;">WebRTC</mark>，这在应对严格的反欺诈系统时非常有用。如果没有 <mark style="color:purple;">**UDP**</mark> 标记，配置文件会切换到 <mark style="color:purple;">**TCP-only**</mark> 模式：IP 不会泄露，但流量在高级反欺诈系统看来可能可疑。我们强烈建议使用[支持 UDP 的代理](about-udp/)。
+点击 `Test all` 后，查找带有 `UDP` 标记的代理。启动配置文件时，ShardBrowser 会再次检查[代理是否支持 UDP](about-udp/)。如果检测未通过，浏览器会禁用 QUIC，并将 WebRTC 切换到 `TCP-only` 模式。
 
 <mark style="color:purple;">**Select working only**</mark> 只保留可用的代理处于选中状态。点击 <mark style="color:purple;">**Add 1 proxy**</mark>，代理就会出现在列表中。
 
@@ -225,16 +225,12 @@ socks5://user:pass@host:port
 
 ## 功能
 
-ShardBrowser 可创建具有独立指纹的配置文件，为每个配置文件分配专用代理，并以不同设备上的不同用户身份管理数十个账号。本地**自动化 API**还支持通过 Puppeteer / Playwright 创建、启动和控制配置文件。
-
-#### ShardBrowser 的功能
-
 * 为 <mark style="color:purple;">Windows</mark>、<mark style="color:purple;">macOS</mark> 和 <mark style="color:purple;">Linux</mark> 生成独特指纹（navigator、screen、client hints、WebGL / WebGPU 等）
 * 为不同向量添加独立噪声：<mark style="color:purple;">canvas、WebGL、audio、client rects、字体、传感器</mark>
 * 支持无限数量的配置文件，并可按文件夹分类管理
 * 为每个配置文件绑定代理（<mark style="color:purple;">SOCKS5 / HTTP / HTTPS</mark>），添加时自动测试
 * 提供本地 **HTTP API**，实现完整自动化
-* 通过 **CDP**（Chrome DevTools Protocol）支持 Puppeteer、Playwright 及同类工具
+* 使用 Puppeteer、Playwright 等工具通过 **CDP**（Chrome DevTools Protocol）控制浏览器
 * 支持在配置文件之间导出和导入 cookies
 * 提供独立的 **MCP 服务器**，让 AI 智能体控制配置文件
 
@@ -273,28 +269,27 @@ Authorization: Bearer <token>
 
 典型自动化流程：
 
-1. `GET /fingerprint/new/{platform}` - 获取已独特化但尚未保存的指纹。
+1. 调用 `GET /fingerprint/new/{platform}` 获取指纹。此方法不会保存指纹。
 2. 按需调整指纹，例如启用字体噪声或修改 WebRTC 模式。
-3. `POST /profiles` - 使用该指纹创建配置文件并绑定代理。
-4. `POST /profiles/{id}/start` - 启动配置文件并获取 **CDP 端点**。
-5. 在 Puppeteer / Playwright 中通过 `browserWSEndpoint = cdp.web_socket_debugger_url` 连接。
-6. `POST /profiles/{id}/stop` - 关闭配置文件。
+3. 调用 `POST /profiles`，使用该指纹创建配置文件并绑定代理。
+4. 调用 `POST /profiles/{id}/start` 启动配置文件。响应中会返回 CDP 连接地址。
+5. 在 Puppeteer 或 Playwright 中通过 `browserWSEndpoint = cdp.web_socket_debugger_url` 连接。
+6. 调用 `POST /profiles/{id}/stop` 关闭配置文件。
 
 {% hint style="info" %}
-**临时配置文件。** `POST /profiles/temporary` 会创建带 `temporary` 标志的配置文件：它不会出现在常规列表和界面中，浏览器关闭后会连同数据文件夹自动删除，适合一次性任务。
+**临时配置文件。** `POST /profiles/temporary` 会创建带有 `temporary` 标记的隐藏配置文件。关闭浏览器后，系统会自动删除该配置文件及其数据目录。
 {% endhint %}
 
 完整的方法、数据模型和示例请参阅 [ShardX Launcher API 规范](https://docs.shardx.com/cn/shardx-launcher-api/binding-and-lifecycle)。
 
 ### 面向 AI 智能体的 MCP 服务器
 
-独立的 **MCP 服务器**（Model Context Protocol）允许 AI 客户端通过 API 控制启动器，并通过 CDP 控制配置文件中的浏览器。它是独立的 Node 进程，不属于 HTTP API。
+通过 **MCP 服务器**（Model Context Protocol），AI 客户端可以使用 API 控制启动器，使用 CDP 控制配置文件对应的浏览器。服务器在独立的 Node.js 进程中运行。
 
-可直接从启动器下载（_Settings → MCP server → Download MCP server_）。配置时需要 `SHARDX_API`（API 基础 URL）和 `SHARDX_TOKEN`（Bearer 令牌）。MCP 服务器提供：
+在启动器中选择 _Settings → MCP server → Download MCP server_ 下载服务器。将 `SHARDX_API` 设为 API 的基础 URL，将 `SHARDX_TOKEN` 设为 Bearer 令牌。
 
-* 用于配置文件、指纹、代理、文件夹、cookies、启动和停止的 **API 工具**；
-* 基于 CDP 的**浏览器工具**，用于导航、执行 JS、截图、点击、输入文本、管理标签页和等待操作。
+通过 API 可以管理配置文件、指纹、代理、文件夹和 Cookie，也可以启动和停止配置文件。通过 CDP 可以管理标签页、打开网页、点击按钮、输入文本、截屏、执行 JavaScript 和等待事件。
 
 {% hint style="warning" %}
-CDP（远程调试）**仅**在通过 API 启动配置文件时启用。通过界面启动不会开放调试端口，因此不会影响反检测能力。
+CDP（远程调试）**仅**在通过 API 启动配置文件时启用。通过界面启动配置文件时，浏览器不会使用调试端口。
 {% endhint %}

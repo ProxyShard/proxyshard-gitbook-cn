@@ -63,7 +63,7 @@ redirects:
   razbor-vozmozhnykh-problem/faq-chastye-voprosy: faq-and-support/faq
   faq-and-support/faq/products: faq-and-support/faq/general-questions
   razbor-vozmozhnykh-problem/faq-chastye-voprosy/proksi-ne-rabotayut: faq-and-support/faq/proxy-not-working
-  razbor-vozmozhnykh-problem/faq-chastye-voprosy/lokaciya-proksi-neverna: faq-and-support/faq/wrong-proxy-location
+  razbor-vozmozhnykh-problem/faq-chastye-voprosy/lokaciya-proksi-neverna: questions-and-answers/faq
   chto-takoe-proxyshard: about-shardx
   svyaz-s-nami: contact-us
   nashi-produkty/o-protokole-udp/kak-ustanovit-tampermonkey-i-skript-dlya-debaga-webrtc: our-products/about-udp/tampermonkey-webrtc-debug
@@ -272,3 +272,11 @@ redirects:
   proxyshard-api/models: shardx-api/models
   proxyshard-api/residential-proxies: shardx-api/residential-proxies
   proxyshard-api/service: shardx-api/service
+
+  api-and-integrations/residential: shardx-api/residential-proxies
+  api-and-integrations/residential/profiles: our-products/residential-proxies/profiles
+  api-and-integrations/residential/users: our-products/residential-proxies/users
+  api-and-integrations/residential/statistics: shardx-api/residential-proxies#get-user-api-proxies-analytics-kind
+  api-and-integrations/residential/resellers: shardx-api/residential-proxies#get-user-api-proxies-login-format
+  api-and-integrations/residential/errors: our-products/residential-proxies/profiles
+  questions-and-answers/faq/wrong-proxy-location: questions-and-answers/faq

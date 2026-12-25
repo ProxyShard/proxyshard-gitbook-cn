@@ -12,7 +12,7 @@ icon: hand-wave
   </picture>
 </figure>
 
-这里汇总了使用 ShardX（原 ProxyShard）代理所需的内容：产品说明、配置指南、常见问题和 API 文档。
+本文档介绍 ShardX 的各类代理、配置方法和 API，并解答常见问题。
 
 {% hint style="info" %}
 **English version:** [docs.shardx.com/eng](https://docs.shardx.com/eng/)

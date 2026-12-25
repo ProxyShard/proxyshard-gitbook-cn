@@ -45,7 +45,7 @@ icon: users
 
 设置额度不会预留流量。第一张图中用户的上限为 23 GB，订单只剩 5 GB。即使用户页面显示 `23.00 of 23.00 GB`，在补充订单流量前，该用户最多也只能使用 5 GB。
 
-假设只有该用户在使用代理。用掉 1 GB 后，用户页面会显示剩余 22 GB，订单则剩余 4 GB。
+如果只有这名用户在使用流量，用掉 1 GB 后，用户的剩余额度为 22 GB，但订单中实际可用的流量只剩 4 GB。
 
 ## 修改用户名称或流量上限
 
@@ -53,4 +53,4 @@ icon: users
 
 如果订单流量已耗尽，仅提高用户额度无法恢复连接。请点击 `Add Traffic` 按钮（位于 `Users` 选项卡顶部），[为订单补充流量](../../site-navigation/buying-and-renewing/buying-residential-proxies.md)。
 
-您还可以通过 API [管理用户和流量上限](../../proxyshard-api/residential/users.md)并[按日期和域名查看用量](../../proxyshard-api/residential/statistics.md)。
+通过 API 可[创建用户](https://docs.shardx.com/cn/shardx-api/residential-proxies#post-user-api-proxies-sub-user)、[获取用户列表](https://docs.shardx.com/cn/shardx-api/residential-proxies#get-user-api-proxies-sub-users)、[增加](https://docs.shardx.com/cn/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-data-add)或[减少](https://docs.shardx.com/cn/shardx-api/residential-proxies#post-user-api-proxies-sub-user-user_id-data-subtract)流量上限，以及[按日期和域名查看用量](https://docs.shardx.com/cn/shardx-api/residential-proxies#get-user-api-proxies-sub-user-user_id-analytics-kind)。

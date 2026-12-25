@@ -43,6 +43,5 @@ relay-eu.shardx.com:8080:plan-limited-country-de-sid-aaaaaaaaa:xxxxxxxxx
 例如，如果之后您生成美国代理，则会出现一个带有 `country-us` 和另一个 `sid` 的新字符串。但德国会话 `sid-aaaaaaaaa` **不会去任何地方**，并将继续使用相同的 IP 工作，直到会话过期。
 
 {% hint style="warning" %}
-如果您需要永久IP，请使用[数据中心](../../our-products/datacenter-proxies.md)或[ISP代理](../../our-products/isp-proxies.md)\
-这些部分的代理具有静态 IP，并且仅颁发给一个用户
+如果您需要固定 IP，请选择[数据中心代理](../../our-products/datacenter-proxies.md)或 [ISP 代理](../../our-products/isp-proxies.md)。整个租期内 IP 地址保持不变，续订同一订单后仍可使用原 IP。
 {% endhint %}

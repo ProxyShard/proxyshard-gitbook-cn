@@ -24,7 +24,6 @@ icon: comments-question-check
 
 * [如何检查代理是否正常工作](how-to-check-proxy.md)
 * [代理无法工作](proxy-not-working.md)
-* [代理位置不正确！](wrong-proxy-location.md)
 
 
 

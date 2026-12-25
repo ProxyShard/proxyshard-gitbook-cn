@@ -16,7 +16,7 @@ icon: crown
 | 参数              | 值                                   |
 | --------------- | ------------------------------------ |
 | 池大小            | 3,800,000 - 4,600,000 台设备         |
-| [UDP 支持](../about-udp/) | 支持（[部分城市及 macOS/iOS 设备除外](../restrictions.md)） |
+| [UDP 支持](../about-udp/) | 支持，[部分城市及个别 macOS 和 iOS 会话除外](../restrictions.md) |
 | [Device OS 筛选](../p0f-spoofing.md) | 支持 |
 | 无限套餐           | 无                                   |
 | 计费方式           | 按 GB（按量付费）                     |
@@ -26,7 +26,7 @@ icon: crown
 | 价格              | **$3 / GB**                          |
 
 {% hint style="warning" %}
-Premium Residential 在所有位置均支持 <mark style="color:purple;">UDP</mark>，但部分城市及运行 macOS 或 iOS 的设备除外。该产品不提供无限套餐。
+除部分城市外，Premium Residential 均支持 UDP。macOS 和 iOS 设备支持 UDP，但在设备更新期间，个别会话可能无法使用 UDP。具体的地区限制请参阅 [UDP 使用限制](../restrictions.md)。Premium 套餐没有不限流量的选项。
 {% endhint %}
 
 ## 可用国家
@@ -41,7 +41,7 @@ Premium Residential 在所有位置均支持 <mark style="color:purple;">UDP</ma
 
 - 需要最大 IP 多样性的任务
 - 精细的地理定位：国家、地区、城市、运营商
-- 处理对池纯净度有要求的严格反欺诈系统
+- 在同一运营商网络下，测试网站在不同操作系统设备上的表现
 - 需要 UDP / WebRTC 且符合产品限制的任务
 
 您可以[在此处](../restrictions.md)查看产品限制。

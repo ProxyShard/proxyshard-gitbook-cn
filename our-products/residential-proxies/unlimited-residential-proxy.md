@@ -18,7 +18,7 @@ icon: triple-chevrons-up
 | 池大小            | 300,000 - 400,000 台设备（= Standard）       |
 | 最大连接数         | 5,000                                       |
 | 每个订单最大速度     | 75 Mbps                                     |
-| [UDP 支持](../about-udp/) | 支持（美国除外；受[端口限制](../restrictions.md)） |
+| [UDP 支持](../about-udp/) | 支持，受[端口限制](../restrictions.md) |
 | [Device OS 筛选](../p0f-spoofing.md) | 不支持 |
 | 计费方式           | 日 / 半月 / 月                               |
 | 价格              | **$30** / 天 · **$199** / 周 · **$399** / 半月 · **$699** / 月 |

@@ -27,7 +27,7 @@ icon: house-signal
 | 池大小            | 300k - 400k                          | 300k - 400k (= Standard)                    | 3.8M - 4.6M                       |
 | 最大连接数         | 35,000                               | 5,000                                       | -                                 |
 | 最大速度           | 不限速                               | 75 Mbps                                     | 不限速                            |
-| [UDP 支持](../about-udp/) | 支持（美国除外；受[端口限制](../restrictions.md)） | 支持（美国除外；受[端口限制](../restrictions.md)） | 支持（[部分城市及 macOS/iOS 设备除外](../restrictions.md)） |
+| [UDP 支持](../about-udp/) | 支持，受[端口限制](../restrictions.md) | 支持，受[端口限制](../restrictions.md) | 支持，[部分城市及个别 macOS 和 iOS 会话除外](../restrictions.md) |
 | [Device OS 筛选](../p0f-spoofing.md) | 不支持 | 不支持 | 支持 |
 | [Speed 与 Fallback](how-to-use-residential-proxies.md) | 支持 | 不支持 | 支持 |
 | [运营商与 ISP type](how-to-use-residential-proxies.md) | 不支持 | 不支持 | 支持 |
@@ -95,7 +95,7 @@ icon: house-signal
 12. `Generate proxy` 根据所选参数生成连接字符串。
 13. `Proxy List` 显示已生成的连接字符串。可通过 `Format` 选择格式，并通过 `Copy all` 复制完整列表。
 
-在 Standard 和 Premium 中，将 `Speed` 设为 `Medium` 表示至少 10 Mbps，`High` 表示至少 25 Mbps。`Fallback` 默认为 `Best`。如果没有设备达到门槛，代理会选择最接近目标的可用速度。如果不能接受更低的速度，请选择 `Fallback → Off`。此时没有设备达标就会连接失败。
+在 Standard 和 Premium 套餐中，您可以通过 `Speed` 设置速度下限。`Medium` 表示至少 10 Mbps，`High` 表示至少 25 Mbps。`Fallback` 默认为 `Best`。如果没有设备达到所选速度，代理会选择速度最接近该下限的设备。如果不能接受更低的速度，请选择 `Fallback → Off`。此时若没有设备达标，连接就会失败。
 
 如果没有速度要求，请保留 `Speed → Off`。此时 `Fallback` 不生效。
 
@@ -106,7 +106,7 @@ icon: house-signal
 {% endhint %}
 
 {% hint style="warning" %}
-在 `Static IP` 模式下，若设备离线，请在 `TTL` 内等待其重新上线。若可接受其他 IP，请新建会话。
+在 `Static IP` 模式下，如果设备离线，代理会等待原设备重新上线。只有设备在 `TTL` 到期前重新上线，您才能继续使用原 IP 连接。`TTL` 到期后，代理会在下次连接时选择另一台设备。
 {% endhint %}
 
 {% hint style="danger" %}
@@ -117,18 +117,9 @@ icon: house-signal
 
 ## 连接字符串格式
 
-标准格式如下：
+在 `Configuration` 选项卡中选择代理设置，然后点击 `Generate proxy`。在 `Proxy List` 中选择 `Format → ip:port:login:password`，点击 `Copy all`，将生成的连接字符串粘贴到[浏览器或应用](../../setup-guides/getting-started.md)中。
 
-```text
-host:port:username:password
-```
-
-* `host` 指定连接服务器，例如 `relay-eu.shardx.com`。
-* `port` 用于连接服务器，本身不会决定最终 IP。
-* `username` 包含登录名和所选参数。Sticky 会话还包含会话 ID `sid`。
-* `password` 用于身份验证。
-
-如需手动修改城市或会话时长，请查看[连接字符串示例](connection-string.md)。生成后即可添加到[浏览器或应用](../../setup-guides/getting-started.md)。
+如果应用要求分别填写服务器、端口、用户名和密码，请参阅[填写示例](connection-string.md)。
 
 ## 配置文件与用户
 
@@ -148,7 +139,7 @@ host:port:username:password
 2. 为 `Traffic Statistics` 图表选择时间范围。
 3. 单独为 `Requests Statistics` 表格选择时间范围。
 
-数据可能延迟 10 至 20 分钟显示，保留一个月。通过[统计 API](../../proxyshard-api/residential/statistics.md) 可查看各域名的用量、单个用户的统计数据和当前连接数。
+数据可能延迟 10 至 20 分钟显示，保留一个月。通过 API 可查看[各域名的流量和当前连接数](https://docs.shardx.com/cn/shardx-api/residential-proxies#get-user-api-proxies-analytics-kind)或[单个用户的统计数据](https://docs.shardx.com/cn/shardx-api/residential-proxies#get-user-api-proxies-sub-user-user_id-analytics-kind)。
 
 ## 适用于哪些任务
 
@@ -169,7 +160,7 @@ host:port:username:password
 * **可能出现速度下降** - 取决于终端设备的网络质量，这是该产品的特性
 * **动态 IP** - 地址可能随时被切换；如需静态 IP，请参阅 [ISP](../isp-proxies.md) 或 [Datacenter](../datacenter-proxies.md)
 * **不支持 p0f 伪装** - Premium Residential 仅提供 [Device OS 筛选](../p0f-spoofing.md)
-* **UDP 限制** - Standard 和 Unlimited 在美国不支持 UDP；Premium 的部分城市及 macOS/iOS 设备不支持 UDP。此外还需遵守通用的[端口限制](../restrictions.md)
+* **UDP 限制。** Standard 和 Unlimited 仅允许使用部分 UDP 端口。Premium 在部分城市以及个别 macOS 和 iOS 会话中可能无法使用 UDP。[查看 UDP 限制](../restrictions.md)
 
 {% hint style="success" %}
 需要支持 UDP 的静态地址？请选择 [ISP 代理](../isp-proxies.md)。

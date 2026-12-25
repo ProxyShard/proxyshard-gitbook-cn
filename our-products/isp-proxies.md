@@ -5,11 +5,9 @@ icon: fire
 
 # ISP 代理
 
-<mark style="color:purple;">ISP 代理</mark>与<mark style="color:purple;">数据中心代理</mark>一样，每个地址仅分配给一名用户，不存在隐藏共享。这些地址均为 <mark style="color:purple;">IPv4</mark>，并支持 <mark style="color:purple;">UDP</mark>。
+ISP 代理使用在家庭宽带运营商名下注册的静态 IPv4 地址。**整个租期内，每个 IP 由一位客户独享**。
 
-<mark style="color:purple;">ISP 代理</mark>兼具<mark style="color:purple;">住宅代理</mark>和<mark style="color:purple;">数据中心代理</mark>的优点。它们与数据中心代理一样稳定且采用静态地址，但 IP 注册在家庭互联网服务提供商名下。
-
-因此，ISP 代理适合对 <mark style="color:purple;">IP</mark> 类型敏感的 Tier-1 网站和服务。借助 <mark style="color:purple;">UDP</mark> 支持，还可用于 WebRTC 及其他基于 UDP 的场景。
+如果您经常登录 Google、Discord、Facebook 或 X（x.com）等平台，使用固定 IP 会更方便。各平台的访问规则有所不同。所有地区的 ISP 代理均支持 UDP。
 
 ISP 代理支持 <mark style="color:purple;">p0f</mark> 网络指纹伪装。
 
@@ -17,17 +15,18 @@ ISP 代理支持 <mark style="color:purple;">p0f</mark> 网络指纹伪装。
 
 购买和付款的分步说明：[购买 ISP 代理](../site-navigation/buying-and-renewing/buying-isp-proxies.md)。
 
-当前产品限制请参阅[限制](restrictions.md)页面。
+长时间高负载使用代理可能会导致限速。购买前请查看[产品限制](restrictions.md)和 [ShardX 服务条款](https://shardx.com/zh/terms)。
 
 ## 特性
 
 | 参数              | 值                                   |
 | --------------- | ------------------------------------ |
 | IP 类型           | IPv4（家庭宽带运营商）                |
-| 共享              | 否 - 一个 IP 对应一个用户             |
+| IP 分配 | 整个租期内由一位客户独享 |
 | 连接数限制         | 每个 IP 2,500                       |
 | [UDP 支持](about-udp/) | 支持                           |
 | [p0f 支持](p0f-spoofing.md) | 支持（+$0.6 / IP 每月）     |
+| [延迟伪装](latency-masking.md) | 每个槽位每月 $0.40 |
 | 价格              | **$2 起** / IP 每月                   |
 
 ## 可用位置
@@ -56,10 +55,10 @@ ISP 代理支持 <mark style="color:purple;">p0f</mark> 网络指纹伪装。
 3. 在 `Billing cycle` 中选择计费周期。
 4. 在 `Number of proxies` 中输入代理数量。
 5. 如需自动续订订单，请启用 `Auto renew`。
-6. 如有需要，请启用 `Enable p0f settings`。
-7. 在 `Total slots` 中输入需要使用 p0f 伪装的代理数量。
+6. 如需使用 p0f，请打开 `Enable p0f settings`，并在 `Total slots` 中输入 p0f 槽位数量。
+7. 检查 `Optional add-ons` 中的 `Enable latency masking` 开关。系统默认会为每个 IP 添加一个付费槽位。如果不需要延迟伪装，请关闭该开关。
 8. 如有优惠码，请在 `Promocode` 中输入并点击 `Apply`。
-9. 确认金额后点击 `Buy now`。
+9. 在 `Checkout` 中确认总金额，然后点击 `Buy now`。
 
 <figure>
   <picture>
@@ -91,12 +90,19 @@ ISP 代理支持 <mark style="color:purple;">p0f</mark> 网络指纹伪装。
 * `Username` 和 `Password` 是代理凭据。点击 `Regenerate` 会生成新密码，已有代理连接字符串将失效。
 * `Billing cycle`、`Next due date`、`Price` 和 `Next charge` 显示租用周期及下次付款信息。
 * `Auto-renew proxy` 用于控制自动续订，也可以通过 `Manage renewal` 调整相同设置。
-* `p0f` 和 `Buy p0f slots` 分别用于打开指纹伪装设置和购买额外槽位。
+* 在 p0f 和延迟伪装设置窗口中，您可以为每个 IP 选择网络指纹，并单独开启或关闭延迟伪装。
+* 点击 `Buy p0f slots` 可增购 p0f 槽位。延迟伪装槽位需另行购买。
 * 在 `Proxy List` 中，`HTTP` / `SOCKS5` 切换器只会改变代理字符串的显示格式。两种协议使用同一个端口，此切换器为兼容旧配置而保留。您可以使用 `Copy all` 复制列表，或通过 `Export All` 下载列表。
 
 {% hint style="danger" %}
 状态为 `Canceled` 的订单无法恢复。付费周期结束后，月付订单可在 3 天内续订；租期不足一个月的订单可在 3 小时内续订。超过对应期限后，订单会被删除，且无法恢复该订单或原 IP 地址。
 {% endhint %}
+
+## 延迟伪装
+
+[延迟伪装（Latency masking）](latency-masking.md)让代理的 TCP 响应时间与浏览器的响应时间保持一致。该功能同时支持 HTTP 和 SOCKS5。
+
+每个槽位每月 $0.40，可为一个 IP 开启延迟伪装。您可以在下单时购买槽位，也可以稍后在 p0f 和延迟伪装设置窗口中增购。要将槽位转给同一订单中的其他 IP，请先在原 IP 上关闭延迟伪装，再为新 IP 开启该功能。
 
 ## 适用于哪些任务
 
@@ -109,7 +115,7 @@ ISP 代理支持 <mark style="color:purple;">p0f</mark> 网络指纹伪装。
 * **真实的 ISP 地址** - IP 登记在真实的家庭互联网运营商名下（在地理定位数据库中 ASN 类型为运营商，而非托管）
 * **可靠的家庭通信运营商**
 * **宽带通道、延迟极低**
-* **专属静态地址** - 整个租期内 IP 不变
+* **静态 IP** 在整个租期内保持不变，每次续订同一订单后仍可使用原 IP。
 * **支持 p0f 和 UDP**
 
 #### <mark style="color:red;">缺点：</mark>

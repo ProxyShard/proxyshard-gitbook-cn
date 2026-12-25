@@ -18,7 +18,7 @@ icon: house-signal
 | 池大小            | 300,000 - 400,000 台设备        |
 | 最大连接数         | 35,000                         |
 | 每个订单最大速度     | 不限速                         |
-| [UDP 支持](../about-udp/) | 支持（美国除外；受[端口限制](../restrictions.md)） |
+| [UDP 支持](../about-udp/) | 支持，受[端口限制](../restrictions.md) |
 | [速度筛选](how-to-use-residential-proxies.md) | Medium 至少 10 Mbps，High 至少 25 Mbps。`Fallback → Best` 允许使用较低的速度。 |
 | [Device OS 筛选](../p0f-spoofing.md) | 不支持 |
 | 计费方式           | 按 GB（按量付费）                |
@@ -26,14 +26,14 @@ icon: house-signal
 
 ## 适用于哪些任务
 
-- 自动化、抓取、机器人
-- 配合反检测浏览器的多账户管理
-- 需要 <mark style="color:purple;">UDP / WebRTC</mark> 支持的任务
-- 处理屏蔽数据中心 IP 的平台
+- 批量检查大型商品目录中的页面和链接是否可用
+- 定期采集公开的商品价格和库存信息
+- 通过家庭网络测试网站的不同地区版本
+- 在 [UDP 使用限制](../restrictions.md)范围内测试 WebRTC
 
 {% hint style="info" %}
 需要去除流量限制？请参阅 [Unlimited Residential](unlimited-residential-proxy.md) - 同一个池，但不计 GB。\
-需要最大且最干净的池？请参阅 [Premium Residential](premium-residential.md)。
+[Premium Residential](premium-residential.md) 提供更大的设备池，支持选择运营商和设备操作系统。
 {% endhint %}
 
 您可以[在此处](../restrictions.md)查看产品限制。

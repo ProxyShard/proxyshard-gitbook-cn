@@ -113,7 +113,7 @@ icon: magnifying-glass
 
 #### 语言
 
-检查浏览器的`navigator.language`和`navigator.languages`。如果浏览器语言（例如，`ru-RU`）与IP国家/地区不匹配，反欺诈系统会注意到它。
+显示浏览器界面语言和首选语言列表（`navigator.language` 和 `navigator.languages`）。这些语言可能与 IP 所在国家或地区的主要语言不同。
 
 #### 屏幕分辨率
 
@@ -167,7 +167,7 @@ icon: magnifying-glass
 
 #### 平台
 
-`navigator.platform` 是浏览器平台（`Win32`、`MacIntel`、`Linux x86_64`）。如果它与用户代理不匹配，则这是数据伪造的明显迹象。
+此项检查将 `navigator.platform`（`Win32`、`MacIntel`、`Linux x86_64`）与 `User-Agent` 中的信息进行比较。结果不一致可能表示浏览器报告的参数经过修改。
 
 #### 广告拦截器
 

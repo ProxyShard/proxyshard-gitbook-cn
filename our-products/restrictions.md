@@ -34,29 +34,23 @@ Stripe 和 PayPal 可在数据中心和 ISP 代理上使用。
 
 ## 住宅代理上的 UDP
 
-{% hint style="danger" %}
-在 **美国** 地区，[Standard Residential](residential-proxies/standard-residential.md) 和 [Unlimited Residential](residential-proxies/unlimited-residential-proxy.md) 不支持 UDP :flag\_us:
-{% endhint %}
-
-这并非 ShardX 主动设置的限制。2026 年初，美国运营商禁止未由内网预先发起的入站 UDP 连接，因此该地区的代理无法再使用 UDP ASSOCIATE。
-
-Standard 和 Unlimited 在其他位置支持 UDP，但仍需遵守通用端口限制。
-
-[Premium Residential](residential-proxies/premium-residential.md) 在所有位置支持 UDP，但部分城市及运行 macOS 或 iOS 的设备除外。
-
 ### Standard 和 Unlimited 的 UDP 端口限制
 
-Standard 和 Unlimited 目前仅允许将 UDP 流量发送到目标端口 `8443`、`8080`、`3478` 和 `19302`，其他 UDP 端口范围均被阻止。美国位置仍然完全不支持 UDP。
+[Standard Residential](residential-proxies/standard-residential.md) 和 [Unlimited Residential](residential-proxies/unlimited-residential-proxy.md) 在所有地区均支持 UDP。目前仅允许向目标端口 `8443`、`8080`、`3478` 和 `19302` 发送 UDP 流量。
 
-Premium Residential 不受此端口限制影响，仅保留部分城市及 macOS/iOS 设备的现有例外情况。
+[Premium Residential](residential-proxies/premium-residential.md) 不受上述端口限制，但部分城市不支持 UDP。
 
-### `static_mode2` 与 macOS/iOS 设备
+### Static IP 与 macOS 和 iOS 上的 UDP 支持 <a href="#staticmode2-yu-macosios-she-bei" id="staticmode2-yu-macosios-she-bei"></a>
 
-`static_mode2` 对应 Premium Residential 的 `Session mode` 字段中的 `Static`。在此模式下，代理会保留选定的设备。当该设备暂时离线时，会话不会切换到其他设备。
+在 Premium 套餐的代理生成器中，打开 `Session & filters`，选择 `Session → Static IP`。[代理用户名](residential-proxies/connection-string.md)中会出现 `-session_mode-2`。如需通过[配置文件 API](residential-proxies/profiles.md) 选择此模式（`static_mode2`），请同时传入 `"sticky": true` 和 `"session_mode": 2`。
 
-如果选定的设备不可用，代理连接字符串可能会停止响应，直到设备重新上线或 `TTL` 到期。如需立即获取其他设备，请使用 `Generate proxy` 创建新的连接字符串。
+在 `Static IP` 模式下，会话绑定到同一台设备。如果设备离线，连接就会中断。只要设备在 `TTL` 到期前重新上线，您就可以继续使用原 IP。`TTL` 到期后，代理会在下次连接时选择另一台设备。如需立即更换 IP，请点击 `Generate proxy` 并使用新的连接字符串。
 
-使用 `Device OS: macOS` 或 `iOS` 筛选会显著缩小可用设备池。如果同时选择城市和运营商，可能找不到符合条件的设备，尤其是在 Tier 2 和 Tier 3 国家。部分 macOS/iOS 设备和某些城市也不支持 UDP。
+{% hint style="info" %}
+**macOS 和 iOS** 设备支持 UDP。我们仍在更新部分设备，因此个别会话可能暂时无法使用 UDP。如需使用 UDP，请在生成代理前打开 `Connection` 中的 [UDP 开关](residential-proxies/how-to-use-residential-proxies.md)。
+{% endhint %}
+
+使用 `Device OS: macOS` 或 `iOS` 筛选会显著缩小可用设备池。如果同时选择城市和运营商，可能找不到符合条件的设备，尤其是在 Tier 2 和 Tier 3 国家。
 
 ***
 
@@ -84,6 +78,10 @@ Premium Residential 不受此端口限制影响，仅保留部分城市及 macOS
 
 [数据中心代理](datacenter-proxies.md)和 [ISP 代理](isp-proxies.md)每个 IP 最多支持 **2,500 个连接**。
 
+## 数据中心代理和 ISP 代理的带宽使用规则
+
+网络长时间处于高负载状态时，ShardX 可能会限制连接速度。如果您违反服务条款，ShardX 可能会暂停您的代理服务。详情请参阅 [ShardX 服务条款](https://shardx.com/zh/terms)。
+
 ***
 
 ## 关闭端口
@@ -92,7 +90,7 @@ Premium Residential 不受此端口限制影响，仅保留部分城市及 macOS
 适用于所有产品。IMAP (993) 可用于数据中心和 ISP 代理。
 {% endhint %}
 
-代理无法连接到下列服务端口。这些端口经常被用于攻击第三方服务：
+为保护第三方服务免受攻击，我们会阻止对部分服务端口的连接。下表仅列出部分被禁用的端口。
 
 | 端口 | 协议 |
 | ---- | -------- |
